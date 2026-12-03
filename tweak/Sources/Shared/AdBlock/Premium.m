@@ -371,7 +371,7 @@ static const SGRule rules[] = {
     {"ios-system-smartshuffle", "allow_smart_shuffle_in_jams", SGRuleForce, YES, NULL},
     {"core-player", "disable_smart_shuffle_when_in_jam", SGRuleForce, NO, NULL},
     // Music videos: the core plays them without its Premium check, and the player draws Switch to video. A Free
-    // account's config leaves all five out, and the chip needs both halves (tried on 9.1.78).
+    // account's config leaves all five out, and the chip needs both halves (tried on 9.1.78 and 9.2.4).
     {"core-player", "enable_music_video_playback", SGRuleForce, YES, NULL},
     {"core-player", "enable_music_video_with_mft_improvements", SGRuleForce, YES, NULL},
     {"core-restrictions", "enable_music_video_premium_check", SGRuleForce, NO, NULL},
