@@ -83,7 +83,9 @@ Shared:
                   rewritten on the way in (AdNetwork.x, Premium.m over the protobuf walker in Protobuf.m), with crossfade
                   and automix switched on in the player core, the core and Settings both kept on the audio.crossfade
                   prefs rather than the account's Playback Settings, and crossfade's switch kept in step with its
-                  slider (Crossfade.x).
+                  slider (Crossfade.x). The same rewrite switches music videos on: the core plays them without its
+                  Premium check and the player draws Switch to video (tried on 9.1.78; the picture was not seen on
+                  the Simulator).
                   With Spoof Premium on, RadioModes.m enables shuffle and repeat for radio/autoplay in either look:
                   only restrictions made entirely of radio, endless_context and autoplay are allowed.
                   Raw reason sets remain intact when Spotify copies its state. Positive radio evidence survives
