@@ -174,10 +174,10 @@ Shared:
                   LRC file (which is asked first and wins over a saved file), a local file's lyrics, "no lyrics",
                   and lyrics found while a request failed, since a better source may only have been busy. Each
                   file records the sources order it was made under, the Prefer word-by-word timing switch and
-                  whether Spicy Lyrics had its key. It is ignored when any of these differs, until a new answer
+                  whether Spicy Lyrics had its key. When any of these differs the file is ignored and the sources are asked, until a new answer
                   overwrites it. Lyrics that are not timed word by word (line timed or untimed) are
                   asked for again 30 days after they were fetched, and the saved ones show until the sources
-                  answer. At most 500 files are kept, the ones read last: each read sets the file's access date.
+                  answer. The 500 files read most recently are kept: each read sets the file's access date.
                   The Lyrics page's Saved lyrics row shows their count and size and deletes them all. The last
                   row of Lyrics Source, Fetch Lyrics Again, deletes the song's saved file, drops its pick and
                   what is kept in memory for it, and asks every source.

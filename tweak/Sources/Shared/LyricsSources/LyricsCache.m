@@ -8,6 +8,7 @@
 // clear Caches when it runs low, which costs a walk again.
 #import "Core/SGCore.h"
 #import "Settings/SGModPage.h"
+#import "Settings/SGPageStyle.h"
 #import "LyricsSources.h"
 #import "Shared/Lyrics/Lyrics.h"
 
@@ -146,9 +147,11 @@ void SGLyricsCacheSave(NSString *trackID, NSString *order, SGLyricsResult *resul
     dispatch_async(queue(), ^{
         [NSFileManager.defaultManager createDirectoryAtURL:folder() withIntermediateDirectories:YES attributes:nil error:nil];
         [data writeToURL:file atomically:YES];
-        changed();
         NSArray<NSURL *> *all = files();
-        if (all.count <= kKept) return;
+        if (all.count <= kKept) {
+            changed();
+            return;
+        }
         NSArray<NSURL *> *oldestFirst = [all sortedArrayUsingComparator:^NSComparisonResult(NSURL *a, NSURL *b) {
             NSDate *da, *db;
             [a getResourceValue:&da forKey:NSURLContentAccessDateKey error:nil];
@@ -156,6 +159,7 @@ void SGLyricsCacheSave(NSString *trackID, NSString *order, SGLyricsResult *resul
             return [da ?: NSDate.distantPast compare:db ?: NSDate.distantPast];
         }];
         for (NSUInteger i = 0; i < all.count - kKept; i++) [NSFileManager.defaultManager removeItemAtURL:oldestFirst[i] error:nil];
+        changed();
     });
 }
 
@@ -194,5 +198,6 @@ SGModRow *SGSavedLyricsRow(void) {
         }]];
         [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
         SGPresentDark(alert);
+        [SGTopController() presentViewController:alert animated:YES completion:nil];
     });
 }
