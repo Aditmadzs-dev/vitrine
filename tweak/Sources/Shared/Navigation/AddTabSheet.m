@@ -451,7 +451,7 @@ typedef NS_ENUM(NSInteger, SGAddTabSection) {
     // A tab of Spotify's hands back the name as typed, empty for Spotify's own, and no link.
     tab[SGTabTitle] = title.length || _stock ? title : _draft.uri;
     tab[SGTabURI] = _draft.uri;
-    tab[SGTabIcon] = _draft.icon;
+    tab[SGTabIcon] = _draft.icon ?: (_stock ? nil : @"star");
     if (_draft.symbols) tab[SGTabIconSet] = SGTabIconSetSymbols;
     SGLog(@"add tab: %@", tab);
     void (^add)(NSDictionary *) = _add;
