@@ -4,6 +4,7 @@
 // a fresh install's tour counts as this version's What's new.
 #import "Core/SGCore.h"
 #import "Onboarding.h"
+#import "App/Pages.h"
 
 static BOOL newVersion(void) {
     return ![[NSUserDefaults.standardUserDefaults stringForKey:SGKeyWhatsNewSeen] isEqualToString:@(SG_VERSION)];
@@ -17,7 +18,9 @@ static BOOL newVersion(void) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             BOOL fresh = newVersion();
             [NSUserDefaults.standardUserDefaults setObject:@(SG_VERSION) forKey:SGKeyWhatsNewSeen];
-            if (!SGFlag(SGKeyOnboardingSeen, NO)) SGShowOnboarding();
+            BOOL toured = SGFlag(SGKeyOnboardingSeen, NO);
+            SGSettingsNewVersionStarted(fresh && toured);
+            if (!toured) SGShowOnboarding();
             else if (fresh) SGShowWhatsNew();
         });
     });

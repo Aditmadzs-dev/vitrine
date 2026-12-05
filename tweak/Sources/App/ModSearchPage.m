@@ -604,6 +604,7 @@ static NSInteger score(SGModSearchEntry *entry, NSArray<NSString *> *words, NSSt
     if (!row) { _catalog = nil; [self queryChanged]; return; }
     [_searchHeader.field resignFirstResponder];
     if (!waiting && entry.openPage && row.page) {
+        if (row.opened) row.opened();
         UIViewController *destination = row.page();
         if (destination) SGShowPage(self, destination);
     } else if (owner == self) {
