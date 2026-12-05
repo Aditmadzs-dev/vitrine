@@ -123,6 +123,32 @@ int main(void) {
         SGAutoEqOutputChanged(kSony, @"Sony at work");
         check([SGAutoEqRememberedOutputs().firstObject[@"name"] isEqualToString:@"Sony at work"], @"a renamed output is listed by its new name");
 
+        // A preset per output: loaded on a route change to it, only then, and the effects' switch stays as it was.
+        SGDSPSetSwitch(SGKeyDSPBass, YES);
+        SGDSPSaveUserPreset(@"Bassy");
+        SGDSPSetSwitch(SGKeyDSPBass, NO);
+        SGAutoEqOutputChanged(kSpeaker, @"Speaker");
+        SGAutoEqSetOutputPreset(@"Bassy");
+        check([SGAutoEqOutputPreset() isEqualToString:@"Bassy"] && SGDSPSwitch(SGKeyDSPBass), @"choosing a preset keeps it and loads it now");
+        SGDSPSetSwitch(SGKeyDSPBass, NO);
+        SGAutoEqOutputChanged(kAirPods, @"AirPods Pro");
+        check(!SGDSPSwitch(SGKeyDSPBass), @"an output with no preset changes nothing");
+        SGDSPSetSwitch(SGKeyDSP, NO);
+        SGAutoEqOutputChanged(kSpeaker, @"Speaker");
+        check(SGDSPSwitch(SGKeyDSPBass) && !SGDSPSwitch(SGKeyDSP), @"back on the speaker its preset loads, the effects stay off");
+        SGDSPSetSwitch(SGKeyDSPBass, NO);
+        SGAutoEqOutputChanged(kSpeaker, @"Speaker");
+        check(!SGDSPSwitch(SGKeyDSPBass), @"the same output again loads nothing");
+        SGDSPDeleteUserPreset(@"Bassy");
+        SGAutoEqOutputChanged(kAirPods, @"AirPods Pro");
+        SGAutoEqOutputChanged(kSpeaker, @"Speaker");
+        check(!SGDSPSwitch(SGKeyDSPBass) && !SGAutoEqOutputPreset() && ![NSUserDefaults.standardUserDefaults dictionaryForKey:SGKeyDSPOutputPresets].count,
+              @"a deleted preset is ignored and its entry removed");
+
+        NSString *builtIn = SGDSPBuiltInPresetNames().firstObject;
+        SGAutoEqSetOutputPreset(builtIn);
+        check([SGAutoEqOutputPreset() isEqualToString:builtIn], @"a built-in preset is kept for an output too");
+
         clearDefaults();
         printf("%d failed\n", failures);
     }

@@ -190,12 +190,60 @@ static void publishBalance(void) {
     SGDSPApply(SGKeyDSP);
 }
 
+// One of the user's presets, or the built-in one of that name. Either turns the master switch on.
+static void loadPreset(NSString *name) {
+    if (SGDSPLoadUserPreset(name)) return;
+    NSUInteger index = [SGDSPBuiltInPresetNames() indexOfObject:name];
+    if (index != NSNotFound) SGDSPLoadBuiltInPreset((NSInteger)index);
+}
+
+// The preset kept for the output, or nil; a name that is no longer a preset is dropped.
+static NSString *outputPreset(NSString *uid) {
+    id all = [NSUserDefaults.standardUserDefaults objectForKey:SGKeyDSPOutputPresets];
+    NSString *name = [all isKindOfClass:NSDictionary.class] && uid ? all[uid] : nil;
+    if (!name || [SGDSPUserPresetNames() containsObject:name] || [SGDSPBuiltInPresetNames() containsObject:name]) return name;
+    NSMutableDictionary *kept = [all mutableCopy];
+    [kept removeObjectForKey:uid];
+    [NSUserDefaults.standardUserDefaults setObject:kept forKey:SGKeyDSPOutputPresets];
+    return nil;
+}
+
+NSString *SGAutoEqOutputPreset(void) {
+    return outputPreset(sg_outputUID);
+}
+
+void SGAutoEqSetOutputPreset(NSString *name) {
+    if (!sg_outputUID.length) return;
+    id stored = [NSUserDefaults.standardUserDefaults objectForKey:SGKeyDSPOutputPresets];
+    NSMutableDictionary *all = [stored isKindOfClass:NSDictionary.class] ? [stored mutableCopy] : [NSMutableDictionary dictionary];
+    if (name) all[sg_outputUID] = name;
+    else [all removeObjectForKey:sg_outputUID];
+    [NSUserDefaults.standardUserDefaults setObject:all forKey:SGKeyDSPOutputPresets];
+    if (!name) return;
+    loadPreset(name);
+    // One of the user's presets brought a Graphic EQ of its own: it is now this output's remembered pick.
+    rememberPick();
+}
+
 void SGAutoEqOutputChanged(NSString *uid, NSString *name) {
     if (!uid.length || [uid isEqualToString:sg_outputUID]) return;
     sg_outputUID = [uid copy];
     sg_outputName = name.length ? [name copy] : sg_outputUID;
     // This output's balance goes to the engine, which ignores it while the effects are off.
     publishBalance();
+    // The preset first: a correction remembered for this output then wins for the Graphic EQ. Not at a launch
+    // on the output Spotify was last on: that is no move, and a load would undo what was changed since.
+    NSUserDefaults *store = NSUserDefaults.standardUserDefaults;
+    NSString *preset = [uid isEqualToString:[store stringForKey:SGKeyDSPOutputLast]] ? nil : outputPreset(uid);
+    [store setObject:uid forKey:SGKeyDSPOutputLast];
+    // One of the user's presets holds a Graphic EQ of its own; a built-in one leaves the Graphic EQ as it is.
+    BOOL own = preset && [SGDSPUserPresetNames() containsObject:preset];
+    if (preset) {
+        BOOL on = SGDSPSwitch(SGKeyDSP);
+        loadPreset(preset);
+        if (!on) SGDSPSetSwitch(SGKeyDSP, NO);   // loading turns the effects on; a route change never does
+        SGLog(@"autoeq: %@ connected, its preset %@ loaded", sg_outputName, preset);
+    }
     NSDictionary *entry = outputs()[uid];
     if (entry) {
         if (![entry[@"name"] isEqual:sg_outputName]) {
@@ -215,9 +263,12 @@ void SGAutoEqOutputChanged(NSString *uid, NSString *name) {
         }
         setFollowed(uid);
     } else if (followed().length) {
-        // The correction came on for another output; this one has none.
-        if (correctionInUse()) SGLog(@"autoeq: %@ connected, with no correction remembered: %@ off", sg_outputName, SGAutoEqNameOf(SGDSPString(SGKeyDSPGraphicEqHeadphone)));
-        takeOff();
+        // The correction came on for another output; this one has none. One of the user's presets just loaded
+        // replaced it, and its own Graphic EQ is not to be taken off.
+        if (!own) {
+            if (correctionInUse()) SGLog(@"autoeq: %@ connected, with no correction remembered: %@ off", sg_outputName, SGAutoEqNameOf(SGDSPString(SGKeyDSPGraphicEqHeadphone)));
+            takeOff();
+        }
         setFollowed(@"");
     }
     changed();

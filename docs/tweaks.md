@@ -340,6 +340,11 @@ Shared:
                   {UID: percent}, no entry for centre): SGDSPEngineSetBalance turns the far side down after the effects
                   and before the limiter, over a block, and does no work at centre; it is set when the engine starts and
                   when the output changes (SGAutoEqOutputChanged), and only sounds while the master switch is on.
+                  A preset, built-in or one of the user's, can be kept for an output the same way (spotifyglass.audioOutputPresets,
+                  {UID: preset name}, set by the "Preset for this output" row under Balance): on a route change to that
+                  output the preset loads first, then its remembered correction, which wins for the Graphic EQ, and the
+                  master switch stays as it was. A launch on the output Spotify was last on (spotifyglass.audioOutputLast)
+                  loads nothing. A name whose preset is gone is dropped when it is next read.
                   Checked on the Mac by `harness/audio-effects/build.sh route`.
                   Tested on the Mac against harness/audio-effects/ and harness/autoeq/, the hook in the simulator
                   against its sim/, the page against harness/audio-effects-page/

@@ -27,6 +27,7 @@ typedef NS_ENUM(NSInteger, SGDSPRowKind) {
 @property (nonatomic) double scale;                        // what a slider's stored number is shown times
 @property (nonatomic, copy) NSString *(^value)(void);
 // A slider whose number is not a dsp key: -100 ... 100, read and stored through these, and shown by `text`.
+// A choice with them reads and stores its index through them instead of the key.
 @property (nonatomic, copy) double (^get)(void);
 @property (nonatomic, copy) void (^set)(double);
 @property (nonatomic, copy) NSString *(^text)(double);
@@ -91,6 +92,35 @@ static SGDSPRow *choice(NSString *title, NSString *key, NSArray<NSString *> *nam
     return r;
 }
 
+static NSInteger choiceIndex(SGDSPRow *row) {
+    return (NSInteger)lround(row.get ? row.get() : SGDSPNumber(row.key));
+}
+
+// The preset that the output playing now loads when audio moves to it, or None: the built-in ones, then the
+// user's. One of the user's with a built-in one's name is listed once, and is the one that loads.
+static SGDSPRow *presetRow(void) {
+    NSMutableOrderedSet<NSString *> *all = [NSMutableOrderedSet orderedSetWithObject:@"None"];
+    [all addObjectsFromArray:SGDSPBuiltInPresetNames()];
+    [all addObjectsFromArray:SGDSPUserPresetNames()];
+    NSArray<NSString *> *names = all.array;
+    SGDSPRow *r = choice(@"Preset for this output", nil, names);
+    r.get = ^double {
+        NSUInteger index = [names indexOfObject:SGAutoEqOutputPreset() ?: @""];
+        return index == NSNotFound ? 0 : (double)index;
+    };
+    r.set = ^(double index) { SGAutoEqSetOutputPreset(index > 0 ? names[(NSUInteger)index] : nil); };
+    return r;
+}
+
+static SGDSPRow *presetNote(void) {
+    SGDSPRow *r = row(SGDSPRowNote, nil, nil);
+    r.value = ^NSString *{
+        NSString *name = SGAutoEqOutputName();
+        return [NSString stringWithFormat:@"Applies to %@. Its preset loads whenever audio moves to it.", name.length ? name : @"the output playing now"];
+    };
+    return r;
+}
+
 static SGDSPRow *pageRow(NSString *title, NSString *(^value)(void), UIViewController *(^page)(void)) {
     SGDSPRow *r = row(SGDSPRowPage, title, nil);
     r.value = value;
@@ -141,6 +171,8 @@ static NSArray<SGDSPEffect *> *effects(void) {
             slider(@"Limiter release", SGKeyDSPLimiterRelease, @" ms"),
             balanceRow(),
             balanceNote(),
+            presetRow(),
+            presetNote(),
         ]),
         effect(SGKeyDSPCompander, @"Multiband compander", @"Evens out or livens up the dynamics", @[
             row(SGDSPRowCurve, nil, SGKeyDSPCompanderGains),
@@ -408,7 +440,7 @@ static UIFont *tabular(UIFont *font) {
     UITableViewCell *cell = SGDequeueCell(table, @"choice");
     SGFillCell(cell, _row.names[(NSUInteger)path.row], nil, nil, nil);
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-    BOOL chosen = path.row == (NSInteger)lround(SGDSPNumber(_row.key));
+    BOOL chosen = path.row == choiceIndex(_row);
     if (chosen) {
         UIImageView *tick = SGSymbolView(@"checkmark", 13, UIImageSymbolWeightSemibold, 16);
         tick.tintColor = SGGreen();
@@ -420,7 +452,8 @@ static UIFont *tabular(UIFont *font) {
 
 - (void)tableView:(UITableView *)table didSelectRowAtIndexPath:(NSIndexPath *)path {
     [table deselectRowAtIndexPath:path animated:YES];
-    SGDSPSetNumber(_row.key, path.row);
+    if (_row.set) _row.set(path.row);
+    else SGDSPSetNumber(_row.key, path.row);
     [table reloadRowsAtIndexPaths:table.indexPathsForVisibleRows withRowAnimation:UITableViewRowAnimationNone];
 }
 
@@ -511,7 +544,9 @@ static UIFont *tabular(UIFont *font) {
 
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
-    // A choice, a file or the GraphicEQ text may have changed on the page this one opened.
+    // A choice, a file or the GraphicEQ text may have changed on the page this one opened, and the presets
+    // on the Presets page.
+    _effects = effects();
     [self readState];
     [self.tableView reloadData];
     // A canceled back swipe appears the page again without it ever disappearing, so the old timer goes first.
@@ -655,7 +690,7 @@ static UIFont *tabular(UIFont *font) {
             return cell;
         }
         case SGDSPRowChoice: {
-            NSInteger index = (NSInteger)lround(SGDSPNumber(row.key));
+            NSInteger index = choiceIndex(row);
             NSString *name = index >= 0 && index < (NSInteger)row.names.count ? row.names[(NSUInteger)index] : row.names.firstObject;
             return [self valueCell:table title:row.title value:name];
         }
