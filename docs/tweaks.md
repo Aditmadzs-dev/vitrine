@@ -642,7 +642,11 @@ Redesigned:
                   A word held 0.9 s or more glows and its letters rise in a wave as the sweep reaches
                   them. The size, the room between lines, the blur, the glow and the wave are the Lyrics page's look
                   (LyricsLook.h): five presets and a sheet of sliders, applied at once to every view, under a live
-                  preview of the view playing a song of its own (LyricsLookSettings.m). Laid out on the Mac against
+                  preview of the view playing a song of its own (LyricsLookSettings.m). The screen stays on (the idle
+                  timer off) while the lyrics, the landscape ones too, are open and a song plays: PlayerLyrics.x
+                  takes it on each change of open, playing, paused, the app active or the Lyrics page's Keep screen on
+                  (on by default, read live) and gives it back when any stops holding, never setting it off unless it set
+                  it on; no timer, no per-frame work. Laid out on the Mac against
                   harness/lyrics/; the page against harness/lyrics-page/
     Home/         Home decluttered to music on black (an allow list of its sections: shortcuts, the DJ without its heading and its
                   Beta badge, what it says kept, the shelves of cards, each with a switch on the Home page of Mod Settings; the previews and the
