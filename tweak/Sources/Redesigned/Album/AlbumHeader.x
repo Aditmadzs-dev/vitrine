@@ -204,13 +204,18 @@ static void *kReadyContext = &kReadyContext;
     __weak SGRAlbumHero *weakSelf = self;
     SGRAlbumLoadCover(albumID, ^(UIImage *image) {
         SGRAlbumHero *hero = weakSelf;
-        if (hero && !hero->_own && [hero->_albumID isEqualToString:albumID]) [hero setOwn:image];
+        if (!hero) return;
+        // A file that cannot be read leaves Spotify's cover, and its animated one at the header's next pass.
+        hero->_ownLoading = NO;
+        if (image && !hero->_own) [hero setOwn:image];
     });
 }
 
 // nil puts Spotify's cover back. The animated cover would show over the picture, so an own picture has none.
 - (void)setOwn:(UIImage *)image {
     _own = image;
+    // Without the picture the header's next pass may fetch the animated cover again.
+    if (!image) _motionAlbum = nil;
     if (image && _motion) {
         [_player pause];
         _player = nil;
@@ -221,6 +226,8 @@ static void *kReadyContext = &kReadyContext;
 }
 
 - (UIContextMenuConfiguration *)contextMenuInteraction:(UIContextMenuInteraction *)interaction configurationForMenuAtLocation:(CGPoint)location {
+    // A page whose controller had no URI yet when the hero was made gets its id here.
+    if (!_albumID) self.albumID = SGRAlbumIDOf(SGRAlbumPageOf(self));
     NSString *albumID = _albumID;
     if (!albumID || !CGRectContainsPoint([self convertRect:_picture.bounds fromView:_picture], location)) return nil;
     __weak SGRAlbumHero *weakSelf = self;

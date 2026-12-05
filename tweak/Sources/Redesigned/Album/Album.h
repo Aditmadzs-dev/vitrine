@@ -72,7 +72,7 @@ void SGRAlbumClearNavigationBar(UIView *page);
 // controllers above the page by reflection, so not for a layout pass.
 NSString *SGRAlbumIDOf(UIView *page);
 BOOL SGRAlbumHasCover(NSString *albumID);
-// Decoded off the main thread; `done` runs on the main thread, and not at all without a stored picture.
+// Decoded off the main thread; `done` runs on the main thread, with nil when there is no picture or it cannot be read.
 void SGRAlbumLoadCover(NSString *albumID, void (^done)(UIImage *image));
 // The system photo picker; `done` gets the stored picture (Kit/SGRPhotoPick.h).
 void SGRAlbumPickCover(NSString *albumID, void (^done)(UIImage *image));

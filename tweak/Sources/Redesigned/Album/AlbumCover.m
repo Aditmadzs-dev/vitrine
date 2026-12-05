@@ -40,7 +40,7 @@ void SGRAlbumLoadCover(NSString *albumID, void (^done)(UIImage *image)) {
     NSURL *url = coverURL(albumID);
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         UIImage *image = [[UIImage imageWithContentsOfFile:url.path] imageByPreparingForDisplay];
-        if (image) dispatch_async(dispatch_get_main_queue(), ^{ done(image); });
+        dispatch_async(dispatch_get_main_queue(), ^{ done(image); });
     });
 }
 
