@@ -464,7 +464,9 @@ typedef NS_ENUM(NSInteger, SGAddTabSection) {
 }
 
 - (NSInteger)tableView:(UITableView *)table numberOfRowsInSection:(NSInteger)section {
-    return section == SGAddTabSectionCustomize && !_stock ? 2 : 1;
+    // A tab of Spotify's has no link; once it has an icon of ours, a second row gives Spotify's back.
+    if (section == SGAddTabSectionCustomize) return _stock && !_draft.icon ? 1 : 2;
+    return 1;
 }
 
 - (UIView *)tableView:(UITableView *)table viewForHeaderInSection:(NSInteger)section {
@@ -505,7 +507,10 @@ typedef NS_ENUM(NSInteger, SGAddTabSection) {
         return cell;
     }
     UITableViewCell *cell = SGDequeueCell(table, @"customize");
-    if (path.row == 0 && !_stock) {
+    if (path.row == 1 && _stock) {
+        SGFillCell(cell, @"Use Spotify's icon", nil, nil, @"arrow.uturn.backward");
+        cell.accessoryView = nil;
+    } else if (path.row == 0 && !_stock) {
         SGFillCell(cell, @"Link", _draft.uri ?: @"Choose a page or paste a link", nil, @"link");
         cell.accessoryView = SGSymbolView(@"chevron.right", 13, UIImageSymbolWeightSemibold, 16);
     } else {
@@ -533,6 +538,12 @@ typedef NS_ENUM(NSInteger, SGAddTabSection) {
         return;
     }
     [_name resignFirstResponder];
+    if (path.row == 1 && _stock) {
+        _draft.icon = nil;
+        _draft.symbols = NO;
+        [table reloadData];
+        return;
+    }
     UIViewController *page = path.row == 0 && !_stock ? [[SGTabLinkPage alloc] initWithDraft:_draft presets:_presets]
                                            : [[SGTabIconPage alloc] initWithDraft:_draft];
     [self.navigationController pushViewController:page animated:YES];

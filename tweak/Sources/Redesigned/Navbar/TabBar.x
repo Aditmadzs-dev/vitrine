@@ -208,7 +208,7 @@ UIImage *SGRNavbarSourceGlyph(UIView *source, BOOL active) {
 // found by the label its entry is named after, unless the entry gives it an icon; a tab of the mod's own drawn
 // from its entry, as Navbar.x draws it on the bar. Nil while Spotify's item has not been built.
 UIImage *SGRNavbarGlyph(NSDictionary *entry, BOOL active) {
-    if (entry[SGRNavbarURI] || entry[SGRNavbarIcon]) {
+    if (entry[SGRNavbarURI] || (entry[SGRNavbarIcon] && !SGRLegacyTabBarOn())) {
         UIView *holder = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 24, 24)];
         UIView *icon = SGTabIconView(entry[SGRNavbarIcon], [entry[SGRNavbarIconSet] isEqual:SGTabIconSetSymbols], UIColor.whiteColor);
         icon.translatesAutoresizingMaskIntoConstraints = YES;
@@ -410,15 +410,31 @@ static SGRSystemTabBar *makeBar(UIView *stockBar) {
     return bar;
 }
 
-// What the user gave one of Spotify's tabs (NavbarLayout.m), found by its label, which is also how the list names it.
-// Nil for a tab of the mod's own.
-static NSDictionary *ownOf(UIView *source) {
-    if ([NSStringFromClass(source.class) isEqualToString:@"SGRTabItemView"]) return nil;
-    return SGRNavbarStockEntry(labelIn(source).text);
+// What the user gave each of Spotify's tabs (NavbarLayout.m), found by its label, which is also how the list names
+// it; NSNull for a tab with nothing given and for a tab of the mod's own. The list is read once for the whole bar:
+// fillBar runs on every pass of the bar.
+static NSArray *ownsOf(NSArray<UIView *> *sources) {
+    NSArray<NSDictionary *> *layout = SGEnabled(SGRKeyNavbar) ? SGRNavbarLayout() : nil;
+    BOOL any = NO;
+    for (NSDictionary *entry in layout) any |= !entry[SGRNavbarURI] && (entry[SGRNavbarCustomTitle] || entry[SGRNavbarIcon]);
+    // The usual case: nothing given to any of them, and nil answers every index with nil.
+    if (!any) return nil;
+    NSMutableArray *owns = [NSMutableArray arrayWithCapacity:sources.count];
+    for (UIView *source in sources) {
+        id own = NSNull.null;
+        NSString *label = [NSStringFromClass(source.class) isEqualToString:@"SGRTabItemView"] ? nil : labelIn(source).text;
+        if (label) for (NSDictionary *entry in layout) {
+            if (entry[SGRNavbarURI] || ![entry[SGRNavbarID] isEqual:label]) continue;
+            if (entry[SGRNavbarCustomTitle] || entry[SGRNavbarIcon]) own = entry;
+            break;
+        }
+        [owns addObject:own];
+    }
+    return owns;
 }
 
-static NSString *titleOf(UIView *source) {
-    return SGRNavbarShownTitle(ownOf(source)) ?: labelIn(source).text;
+static NSString *titleOf(UIView *source, id own) {
+    return (!own || own == NSNull.null ? nil : own[SGRNavbarCustomTitle]) ?: labelIn(source).text;
 }
 
 // Setting a tab's image lays its bar's items out again, so an image is set only when it is another one: the glyph
@@ -431,9 +447,10 @@ static void setGlyphs(UITabBarItem *item, UIImage *image, UIImage *selectedImage
 // One bar's share of the tabs: its items, their glyphs and titles. YES while a glyph is still missing.
 static BOOL fillBar(SGRSystemTabBar *bar, NSArray<UIView *> *sources, BOOL hideLabels) {
     bar.tintColor = SGRAccent();
+    NSArray *owns = ownsOf(sources);
     if (![sources isEqualToArray:bar.sources]) {
         NSMutableArray<UITabBarItem *> *items = [NSMutableArray array];
-        for (UIView *source in sources) [items addObject:[[UITabBarItem alloc] initWithTitle:hideLabels ? nil : titleOf(source) image:nil tag:items.count]];
+        for (UIView *source in sources) [items addObject:[[UITabBarItem alloc] initWithTitle:hideLabels ? nil : titleOf(source, owns[items.count]) image:nil tag:items.count]];
         bar.sources = sources;
         [bar setItems:items animated:NO];
         NSMutableString *out = [NSMutableString stringWithString:@"tab bar icons"];
@@ -464,7 +481,7 @@ static BOOL fillBar(SGRSystemTabBar *bar, NSArray<UIView *> *sources, BOOL hideL
         NSString *name = iconName(icon);
         // An icon the user gave the tab wins over Spotify's glyph and the Apple-style switch, and is drawn again only when
         // it changes: Spotify's view keeps its own icon underneath.
-        NSDictionary *own = ownOf(sources[i]);
+        NSDictionary *own = !owns || owns[i] == NSNull.null ? nil : owns[i];
         NSString *ownIcon = own[SGRNavbarIcon] ? [NSString stringWithFormat:@"%@ %@", own[SGRNavbarIconSet] ?: @"", own[SGRNavbarIcon]] : @"";
         BOOL ownChanged = ![(objc_getAssociatedObject(item, &kOwnIconKey) ?: @"") isEqualToString:ownIcon];
         BOOL spotifyChanged = !ownIcon.length && ((name && ![objc_getAssociatedObject(item, &kGlyphNamesKey) containsObject:name]) ||
@@ -483,10 +500,10 @@ static BOOL fillBar(SGRSystemTabBar *bar, NSArray<UIView *> *sources, BOOL hideL
             }
         }
         missing |= !item.image || !item.selectedImage;
-        item.accessibilityLabel = titleOf(sources[i]);
+        item.accessibilityLabel = titleOf(sources[i], owns[i]);
         item.largeContentSizeImage = item.image;
         item.accessibilityHint = sg_minimized && bar == objc_getAssociatedObject(bar.stockBar, &kBarKey) ? @"Shows all tabs" : nil;
-        NSString *title = hideLabels ? nil : titleOf(sources[i]);
+        NSString *title = hideLabels ? nil : titleOf(sources[i], owns[i]);
         if (hideLabels ? item.title != nil : title.length && ![title isEqualToString:item.title]) item.title = title;
     }
     return missing;

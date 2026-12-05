@@ -71,7 +71,8 @@ void SGRMigrateNavbarSplit(void) {
 }
 
 NSString *SGRNavbarShownTitle(NSDictionary *entry) {
-    return entry[SGRNavbarURI] ? entry[SGRNavbarTitle] : entry[SGRNavbarCustomTitle] ?: entry[SGRNavbarTitle];
+    // The capsule bar keeps Spotify's names, so a name left from the glass bar is not shown for it.
+    return (SGRLegacyTabBarOn() ? nil : entry[SGRNavbarCustomTitle]) ?: entry[SGRNavbarTitle];
 }
 
 NSDictionary *SGRNavbarStockEntry(NSString *ident) {
