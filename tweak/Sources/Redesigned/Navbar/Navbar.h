@@ -17,8 +17,15 @@
 extern NSString *const SGRNavbarID;      // NSString, the entry's identity
 extern NSString *const SGRNavbarTitle;   // NSString, the name in the settings list and under the icon
 extern NSString *const SGRNavbarURI;     // NSString, the mod's own tabs only: what a tap opens
-extern NSString *const SGRNavbarIcon;    // NSString, an SPTEncoreIcon class method such as "podcasts", or an SF Symbol
+extern NSString *const SGRNavbarIcon;    // NSString, an SPTEncoreIcon class method such as "podcasts", or an SF Symbol;
+                                         // on one of Spotify's tabs, the icon that replaces its glyph
 extern NSString *const SGRNavbarIconSet; // NSString, SGTabIconSetSymbols when the icon is an SF Symbol; none is Encore
+extern NSString *const SGRNavbarCustomTitle; // NSString, one of Spotify's tabs only: the name that replaces its label
+// The name under a tab: the custom one on one of Spotify's tabs that has one, else SGRNavbarTitle.
+NSString *SGRNavbarShownTitle(NSDictionary *entry);
+// The entry of the bar's list that carries the rename and icon of one of Spotify's tabs, found by the label it is
+// named after. Nil with the custom bar off, or when the list does not name the tab.
+NSDictionary *SGRNavbarStockEntry(NSString *ident);
 extern NSString *const SGRNavbarHidden;  // NSNumber
 NSArray<NSDictionary *> *SGRNavbarLayout(void);
 void SGRSetNavbarLayout(NSArray<NSDictionary *> *layout);

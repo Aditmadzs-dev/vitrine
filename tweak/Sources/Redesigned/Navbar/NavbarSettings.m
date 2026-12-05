@@ -80,6 +80,12 @@ static NSSet<NSString *> *splitStockIDs(void) {
 
 // The Add a Tab sheet's tab for an entry of the mod's own, and the entry it gives back, keeping its identity and place.
 static NSDictionary *sheetTab(NSDictionary *entry) {
+    if (!entry[SGRNavbarURI]) {
+        NSMutableDictionary *own = [@{SGTabTitle: SGRNavbarShownTitle(entry)} mutableCopy];
+        own[SGTabIcon] = entry[SGRNavbarIcon];
+        own[SGTabIconSet] = entry[SGRNavbarIconSet];
+        return own;
+    }
     NSMutableDictionary *tab = [@{SGTabTitle: entry[SGRNavbarTitle] ?: @"", SGTabURI: entry[SGRNavbarURI], SGTabIcon: entry[SGRNavbarIcon] ?: @"star"} mutableCopy];
     tab[SGTabIconSet] = entry[SGRNavbarIconSet];
     return tab;
@@ -87,11 +93,25 @@ static NSDictionary *sheetTab(NSDictionary *entry) {
 
 static NSMutableDictionary *editedEntry(NSDictionary *entry, NSDictionary *edited) {
     NSMutableDictionary *now = [entry mutableCopy];
+    if (!entry[SGRNavbarURI]) {
+        // SGRNavbarID and SGRNavbarTitle stay Spotify's label: that is how the bar finds the tab.
+        BOOL renamed = [edited[SGTabTitle] length] && ![edited[SGTabTitle] isEqualToString:entry[SGRNavbarID]];
+        now[SGRNavbarCustomTitle] = renamed ? edited[SGTabTitle] : nil;
+        now[SGRNavbarIcon] = edited[SGTabIcon];
+        now[SGRNavbarIconSet] = edited[SGTabIconSet];
+        return now;
+    }
     now[SGRNavbarTitle] = edited[SGTabTitle];
     now[SGRNavbarURI] = edited[SGTabURI];
     now[SGRNavbarIcon] = edited[SGTabIcon];
     now[SGRNavbarIconSet] = edited[SGTabIconSet];
     return now;
+}
+
+// A tap on a tab of the mod's own opens its editor; on one of Spotify's it does on the glass bar only, where the
+// capsule bar keeps Spotify's names and glyphs, and a tap there shows or hides the tab.
+static BOOL editable(NSDictionary *entry) {
+    return entry[SGRNavbarURI] || !SGRLegacyTabBarOn();
 }
 
 // Takes a tab of Spotify's off the split list.
@@ -446,8 +466,10 @@ static void alignLegacyPreviewContents(UITabBar *bar) {
 
 static NSArray<UITabBarItem *> *itemsFor(NSArray<NSDictionary *> *entries, BOOL names) {
     NSMutableArray<UITabBarItem *> *items = [NSMutableArray array];
-    for (NSDictionary *entry in entries) {
-        UITabBarItem *item = [[UITabBarItem alloc] initWithTitle:names ? entry[SGRNavbarTitle] : nil image:glyphFor(entry, NO) tag:(NSInteger)items.count];
+    for (NSDictionary *listed in entries) {
+        // The split list names a tab of Spotify's by its label only; the rename and icon are on the bar's list.
+        NSDictionary *entry = listed[SGRNavbarURI] ? listed : SGRNavbarStockEntry(listed[SGRNavbarID]) ?: listed;
+        UITabBarItem *item = [[UITabBarItem alloc] initWithTitle:names ? SGRNavbarShownTitle(entry) : nil image:glyphFor(entry, NO) tag:(NSInteger)items.count];
         item.selectedImage = glyphFor(entry, YES);
         [items addObject:item];
     }
@@ -840,7 +862,7 @@ typedef NS_ENUM(NSInteger, SGRNavbarSection) {
     SGRTabCell *cell = [table dequeueReusableCellWithIdentifier:@"tab"] ?: [[SGRTabCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"tab"];
     NSDictionary *entry = _entries[(NSUInteger)path.row];
     BOOL hidden = [entry[SGRNavbarHidden] boolValue];
-    SGFillCell(cell, entry[SGRNavbarTitle], [splitStockIDs() containsObject:entry[SGRNavbarID]] ? @"Apart, on the right" : nil, hidden ? SGGrey() : nil, nil);
+    SGFillCell(cell, SGRNavbarShownTitle(entry), [splitStockIDs() containsObject:entry[SGRNavbarID]] ? @"Apart, on the right" : nil, hidden ? SGGrey() : nil, nil);
     UIListContentConfiguration *content = (UIListContentConfiguration *)cell.contentConfiguration;
     content.image = glyphFor(entry, NO);
     content.imageProperties.tintColor = hidden ? SGGrey() : UIColor.whiteColor;
@@ -854,7 +876,7 @@ typedef NS_ENUM(NSInteger, SGRNavbarSection) {
     cell.separatorInset = UIEdgeInsetsMake(0, 52, 0, 0);
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
     cell.accessibilityValue = hidden ? @"Hidden" : @"Shown";
-    cell.accessibilityHint = entry[SGRNavbarURI] ? @"Opens the tab to edit it" : @"Shows or hides the tab";
+    cell.accessibilityHint = editable(entry) ? @"Opens the tab to edit it" : @"Shows or hides the tab";
 
     if (!cell.check) {
         cell.check = [UIButton buttonWithType:UIButtonTypeSystem];
@@ -864,7 +886,7 @@ typedef NS_ENUM(NSInteger, SGRNavbarSection) {
     UIImageSymbolConfiguration *size = [UIImageSymbolConfiguration configurationWithPointSize:22 weight:UIImageSymbolWeightRegular];
     [cell.check setImage:[UIImage systemImageNamed:hidden ? @"circle" : @"checkmark.circle.fill" withConfiguration:size] forState:UIControlStateNormal];
     cell.check.tintColor = hidden ? SGGrey() : SGRAccent();
-    cell.check.accessibilityLabel = [NSString stringWithFormat:@"Show %@ on the bar", entry[SGRNavbarTitle]];
+    cell.check.accessibilityLabel = [NSString stringWithFormat:@"Show %@ on the bar", SGRNavbarShownTitle(entry)];
     cell.check.accessibilityValue = hidden ? @"Off" : @"On";
     return cell;
 }
@@ -977,7 +999,7 @@ typedef NS_ENUM(NSInteger, SGRNavbarSection) {
     __weak typeof(self) weakSelf = self;
     switch (path.section) {
         case SGRNavbarSectionTabs:
-            if (_entries[(NSUInteger)path.row][SGRNavbarURI]) [self editRow:path.row];
+            if (editable(_entries[(NSUInteger)path.row])) [self editRow:path.row];
             else [self toggleRow:path.row];
             break;
         case SGRNavbarSectionLinks: {
@@ -1018,7 +1040,9 @@ typedef NS_ENUM(NSInteger, SGRNavbarSection) {
         typeof(self) page = weakSelf;
         NSMutableDictionary *now = [page entryWithID:ident];
         if (!now) return;
-        [page->_entries removeObjectIdenticalTo:now];
+        // Reset on one of Spotify's tabs; Remove on one of the mod's own.
+        if (now[SGRNavbarURI]) [page->_entries removeObjectIdenticalTo:now];
+        else [now removeObjectsForKeys:@[SGRNavbarCustomTitle, SGRNavbarIcon, SGRNavbarIconSet]];
         [page save];
         [page.tableView reloadData];
     });

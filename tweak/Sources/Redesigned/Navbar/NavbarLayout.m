@@ -1,4 +1,5 @@
 // The saved composition of the redesign's bar, as NSUserDefaults property lists, apart from the native look's.
+#import "Core/SGCore.h"
 #import "Navbar.h"
 #import "Shared/Navigation/Links.h"
 
@@ -8,6 +9,7 @@ NSString *const SGRNavbarURI = @"uri";
 NSString *const SGRNavbarIcon = @"icon";
 NSString *const SGRNavbarIconSet = @"iconSet";
 NSString *const SGRNavbarHidden = @"hidden";
+NSString *const SGRNavbarCustomTitle = @"customTitle";
 
 static NSString *const kNavbarLayout = @"spotifyglass.redesign.navbar.layout";
 static NSString *const kNavbarStock = @"spotifyglass.redesign.navbar.stock";
@@ -66,6 +68,16 @@ void SGRMigrateNavbarSplit(void) {
     SGRSetNavbarLayout(layout);
     SGRSetNavbarSplit(apart);
     [store removeObjectForKey:kNavbarSplitWas];
+}
+
+NSString *SGRNavbarShownTitle(NSDictionary *entry) {
+    return entry[SGRNavbarURI] ? entry[SGRNavbarTitle] : entry[SGRNavbarCustomTitle] ?: entry[SGRNavbarTitle];
+}
+
+NSDictionary *SGRNavbarStockEntry(NSString *ident) {
+    if (!SGEnabled(SGRKeyNavbar)) return nil;
+    for (NSDictionary *entry in SGRNavbarLayout()) if (!entry[SGRNavbarURI] && [entry[SGRNavbarID] isEqual:ident]) return entry;
+    return nil;
 }
 
 NSArray<NSDictionary *> *SGRNavbarSplit(void) {
