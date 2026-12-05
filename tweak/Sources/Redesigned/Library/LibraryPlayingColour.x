@@ -9,6 +9,8 @@
 #import "Library.h"
 
 @interface SGRLibraryWashView : UIView
+// The color last painted. The page's layout pass asks again each time, and the same color is nothing to do.
+@property (nonatomic, strong) UIColor *shown;
 @end
 
 @implementation SGRLibraryWashView
@@ -22,9 +24,10 @@ static BOOL sg_follows;
 static __weak UIView *sg_page, *sg_header;
 
 static void paint(SGRLibraryWashView *wash, UIColor *color, BOOL animated) {
+    if ([color isEqual:wash.shown]) return;
+    wash.shown = color;
     CAGradientLayer *layer = (CAGradientLayer *)wash.layer;
     NSArray *colors = @[(id)color.CGColor, (id)[color colorWithAlphaComponent:0].CGColor];
-    if ([layer.colors isEqualToArray:colors]) return;
     if (animated && wash.window) {
         CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"colors"];
         fade.fromValue = layer.colors;
