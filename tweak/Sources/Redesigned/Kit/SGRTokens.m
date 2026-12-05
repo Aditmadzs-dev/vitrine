@@ -2,6 +2,7 @@
 #import "Core/SGCore.h"
 #import "SGRTokens.h"
 #import "SGRAccent.h"
+#import "SGRPalette.h"
 
 const CGFloat SGRSideMargin = 16;
 const CGFloat SGRGrid = 8;
@@ -42,6 +43,23 @@ UIColor *SGRTertiary(void) {
 // Read per call: the accent is stored as it is picked, and the color row reads it the same way.
 UIColor *SGRAccent(void) {
     return SGRAccentColor() ?: [UIColor colorWithRed:0x1E / 255.0 green:0xD7 / 255.0 blue:0x60 / 255.0 alpha:1];
+}
+
+static BOOL nearRGB(const CGFloat *c, CGFloat r, CGFloat g, CGFloat b) {
+    return fabs(c[0] - r) <= 0.02 && fabs(c[1] - g) <= 0.02 && fabs(c[2] - b) <= 0.02;
+}
+
+void SGRTintPlayingRow(UIView *row, UIColor *field) {
+    UIColor *tint = SGRBrightTint(field);
+    if (!tint) return;
+    CGFloat ar, ag, ab, a;
+    [SGRAccent() getRed:&ar green:&ag blue:&ab alpha:&a];
+    SGForEachView(row, ^(UIView *v) {
+        if (![v isKindOfClass:UILabel.class]) return;
+        UILabel *label = (UILabel *)v;
+        CGFloat c[4];
+        if ([label.textColor getRed:&c[0] green:&c[1] blue:&c[2] alpha:&c[3]] && nearRGB(c, ar, ag, ab)) label.textColor = tint;
+    });
 }
 
 UIColor *SGRNeutralField(void) {

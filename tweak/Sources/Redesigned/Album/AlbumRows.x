@@ -23,6 +23,14 @@
 // badge's room so a long one cannot run under it or under ⋯. Right to left, all of it the other way round.
 // The row's own accessibility label still names the artists and says explicit; the picture is not an element.
 //
+// **The track number.** The Music app puts one at the leading edge of each row. Spotify's row has none, and its
+// element model is Swift, so the number is the row's place in its section of the list (the cell's index path):
+// the album's first track is item 0, the page's first cell. It is a label
+// of the mod's on the row, in a column as wide as "88" in the title's size, right-aligned so that 1 and 2 digits
+// end at the same x, and the row's text (title, artists) is moved over by the column and a gap. The number
+// fills the row's height, so it is centred whichever of the two layouts above the title has. It is no
+// accessibility element: the row's own label stands.
+//
 // Everything changed is put back at the start of the cell's next pass and when the cell is prepared for reuse,
 // which also asks for a pass: Spotify can show a cached row again at the same size without one, and the last
 // row's state would stay on it.
@@ -35,15 +43,19 @@
 static const CGFloat kHairline = 0.5;
 // Between the end of the title's text and the badge drawn after it.
 static const CGFloat kBadgeGap = 4;
+// Between the number's column and the text.
+static const CGFloat kNumberGap = 12;
 
 static char kRowKey, kSubtitleKey, kLineKey, kTitleKey, kBadgeKey, kArtistKey, kChangeKey, kRowSizeKey;
+static char kNumberKey, kTextKey;
 
 static void clearSurface(UIView *view) {
     UIColor *color = view.backgroundColor;
     if (color && SGIsBaseSurface(color.CGColor)) view.backgroundColor = UIColor.clearColor;
 }
 
-static void applyHairline(UIView *row) {
+// `inset` is the room the track number takes at the leading edge, 0 without one.
+static void applyHairline(UIView *row, CGFloat inset) {
     CALayer *line = objc_getAssociatedObject(row, &kLineKey);
     if (!line) {
         line = [CALayer layer];
@@ -53,8 +65,9 @@ static void applyHairline(UIView *row) {
     line.backgroundColor = SGRHairline().CGColor;
     if (line.superlayer != row.layer) [row.layer addSublayer:line];
     CGRect bounds = row.bounds;
-    CGRect frame = CGRectMake(SGRSideMargin, bounds.size.height - kHairline,
-                              MAX(0, bounds.size.width - 2 * SGRSideMargin), kHairline);
+    BOOL rtl = row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    CGRect frame = CGRectMake(rtl ? SGRSideMargin : SGRSideMargin + inset, bounds.size.height - kHairline,
+                              MAX(0, bounds.size.width - 2 * SGRSideMargin - inset), kHairline);
     if (CGRectEqualToRect(line.frame, frame)) return;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
@@ -82,6 +95,8 @@ static BOOL hidesCredits(void) {
     if (on < 0) on = SGEnabled(SGRKeyAlbumHideTrackArtists);
     return on;
 }
+
+static BOOL numbersOn(void) { return SGEnabled(SGRKeyAlbumTrackNumbers); }
 
 // The one label under `view`, itself included, with text in it; nil for none or for more than one.
 static UILabel *onlyLabel(UIView *view) {
@@ -128,7 +143,7 @@ void SGRAlbumSetArtist(UIView *view, NSString *artist) {
     if (!page || known == artist || [known isEqualToString:artist]) return;
     objc_setAssociatedObject(page, &kArtistKey, artist, OBJC_ASSOCIATION_COPY_NONATOMIC);
     // The rows on screen were laid out against the artist before; the rest are laid out as they come.
-    if (!hidesCredits()) return;
+    if (!hidesCredits() && !numbersOn()) return;
     SGForEachView(page, ^(UIView *v) {
         if ([v isKindOfClass:%c(_TtC12Element_List18CollectionViewCell)]) [v setNeedsLayout];
     });
@@ -205,6 +220,85 @@ static void applyCredit(UIView *cell, UIView *row, UIView *page) {
     }
 }
 
+#pragma mark - the track number
+
+// Takes the number off, and gives the row's text its place and its full width back.
+static void restoreNumber(UIView *row) {
+    UIView *text = objc_getAssociatedObject(row, &kTextKey);
+    if (text) {
+        text.transform = CGAffineTransformIdentity;
+        text.layer.mask = nil;
+        objc_setAssociatedObject(row, &kTextKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    [(UIView *)objc_getAssociatedObject(row, &kNumberKey) removeFromSuperview];
+}
+
+// Gives the row its number and makes room for it. Returns the room taken at the leading edge, 0 for none.
+//
+// Nothing of Spotify's layout is changed: a frame set inside its list row is put back by the row's next layout, and
+// setting it again from there never settles (the app hung in a layout loop). The row's text, the title and the
+// artists together, is moved over by a transform, which a layout leaves alone, and loses the same width at its far
+// end to a mask, faded over the last of it, so that a title long enough to fill the row stops short of ⋯.
+static CGFloat applyNumber(UICollectionViewCell *cell, UIView *row, UIView *page) {
+    UILabel *title = nil;
+    NSIndexPath *path = nil;
+    // A podcast's episode page is the same template, and has no artist line for the header to have read.
+    if (numbersOn() && objc_getAssociatedObject(page, &kArtistKey)) {
+        path = [(UICollectionView *)cell.superview indexPathForCell:cell];
+        title = onlyLabel(SGRFindByIdentifier(row, @"EncoreConsumerMobile.View.Granular.Title", &kTitleKey));
+    }
+    // The text's own stack: the widest box around the title that is still narrower than the row's content, which
+    // holds ⋯ as well. Before the row's first layout there is none to tell.
+    UIView *text = title;
+    while (text.superview && text.superview != row && text.superview.bounds.size.width <= text.bounds.size.width + 0.5) text = text.superview;
+    if (!path || !text || text.superview == row || text.bounds.size.width <= 0) {
+        restoreNumber(row);
+        return 0;
+    }
+    UIView *was = objc_getAssociatedObject(row, &kTextKey);
+    if (was != text) {
+        restoreNumber(row);
+        objc_setAssociatedObject(row, &kTextKey, text, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+
+    UILabel *number = objc_getAssociatedObject(row, &kNumberKey);
+    if (!number) {
+        number = [UILabel new];
+        number.isAccessibilityElement = NO;
+        objc_setAssociatedObject(row, &kNumberKey, number, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    number.font = [UIFont monospacedDigitSystemFontOfSize:title.font.pointSize weight:UIFontWeightRegular];
+    number.textColor = SGRSecondary();
+    number.text = @(path.item + 1).stringValue;
+    CGFloat column = ceil([@"88" sizeWithAttributes:@{NSFontAttributeName: number.font}].width);
+    CGFloat inset = column + kNumberGap;
+    BOOL rtl = row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    number.textAlignment = rtl ? NSTextAlignmentLeft : NSTextAlignmentRight;
+
+    // Where Spotify laid the text, read with the transform off.
+    text.transform = CGAffineTransformIdentity;
+    CGRect place = [row convertRect:text.bounds fromView:text];
+    text.transform = CGAffineTransformMakeTranslation(rtl ? -inset : inset, 0);
+    number.frame = CGRectMake(rtl ? CGRectGetMaxX(place) - column : place.origin.x, 0, column, row.bounds.size.height);
+    if (number.superview != row) [row addSubview:number];
+
+    CAGradientLayer *mask = (CAGradientLayer *)text.layer.mask;
+    if (![mask isKindOfClass:CAGradientLayer.class]) {
+        mask = [CAGradientLayer layer];
+        mask.colors = @[(id)UIColor.blackColor.CGColor, (id)UIColor.blackColor.CGColor, (id)UIColor.clearColor.CGColor];
+        text.layer.mask = mask;
+    }
+    CGFloat width = text.bounds.size.width, cut = (width - inset) / width, fade = kNumberGap / width;
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    mask.frame = text.bounds;
+    mask.startPoint = CGPointMake(rtl ? 1 : 0, 0.5);
+    mask.endPoint = CGPointMake(rtl ? 0 : 1, 0.5);
+    mask.locations = @[@0, @(MAX(0, cut - fade)), @(cut)];
+    [CATransaction commit];
+    return inset;
+}
+
 #pragma mark - the rows
 
 static void applyRow(UIView *cell, UIView *page) {
@@ -224,7 +318,9 @@ static void applyRow(UIView *cell, UIView *page) {
         if (![label.textColor isEqual:SGRSecondary()]) label.textColor = SGRSecondary();
     });
 
-    applyHairline(row);
+    SGRTintPlayingRow(row, SGRAlbumFieldColor(cell));
+    // Before the artist line, which measures the title in the room that is left.
+    applyHairline(row, applyNumber((UICollectionViewCell *)cell, row, page));
     if (hidesCredits()) applyCredit(cell, row, page);
     objc_setAssociatedObject(row, &kRowSizeKey, [NSValue valueWithCGSize:row.bounds.size], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
@@ -274,7 +370,13 @@ static BOOL isTrackContent(UIView *content) {
 - (void)prepareForReuse {
     %orig;
     UICollectionViewCell *cell = (UICollectionViewCell *)self;
-    if (restoreCredit(cell) || isTrackContent(cell.contentView.subviews.firstObject)) [cell setNeedsLayout];
+    BOOL restored = restoreCredit(cell);
+    if (isTrackContent(cell.contentView.subviews.firstObject)) {
+        UIView *row = SGRFindByIdentifier(cell, @"Components.UI.RetrievalRow*", &kRowKey);
+        if (row) restoreNumber(row);
+        restored = YES;
+    }
+    if (restored) [cell setNeedsLayout];
 }
 %end
 

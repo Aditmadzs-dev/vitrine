@@ -54,3 +54,7 @@ typedef struct {
 // Any color made fit to be a field, the same way the edge color is: for a color Spotify hands over
 // before the artwork is read. Main thread.
 UIColor *SGRFieldColorFor(UIColor *color);
+
+// A cover's or a field's color made bright and clear enough to read as text on the dark page, the hue kept.
+// nil for a gray, which has no hue to keep.
+UIColor *SGRBrightTint(UIColor *color);

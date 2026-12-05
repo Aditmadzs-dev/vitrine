@@ -102,6 +102,12 @@ UIColor *SGRFieldColorFor(UIColor *color) {
     return color ? fieldColorFor(color, SGRIncreaseContrast() ? kMaxLuminanceContrast : kMaxLuminance) : SGRNeutralField();
 }
 
+UIColor *SGRBrightTint(UIColor *color) {
+    CGFloat h, s, v, a;
+    if (![color getHue:&h saturation:&s brightness:&v alpha:&a] || s < 0.15) return nil;
+    return [UIColor colorWithHue:h saturation:MIN(0.85, MAX(0.45, s)) brightness:MAX(0.9, v) alpha:1];
+}
+
 // The artwork squeezed into a small square, whatever its aspect, and the bottom rows of that averaged
 // by coverage. A bitmap context keeps its rows top to bottom, so the last rows are the bottom edge.
 static UIColor *edgeColorOf(CGImageRef image) {
