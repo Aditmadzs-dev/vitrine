@@ -38,9 +38,9 @@ static NSString *const kListIdentifier = @"search.results";
 }
 @end
 
-static char kWashKey, kShownKey;
-// The cover of item 0 (one results list is alive at a time).
-static __weak UIImageView *sg_cover;
+static char kWashKey, kShownKey, kRetryKey;
+
+static void refresh(UICollectionView *list);
 
 static void paint(UICollectionView *list, UIColor *color) {
     SGRSearchWash *wash = objc_getAssociatedObject(list, &kWashKey);
@@ -66,13 +66,16 @@ static void paint(UICollectionView *list, UIColor *color) {
     layer.colors = colors;
 }
 
-// The cover in the cell: the UIImageView about the size of the 48pt picture. Row kinds without one (a grey placeholder
-// view) have none.
-static UIImageView *coverIn(UIView *cell) {
-    __block UIImageView *found = nil;
+// The cover in the cell: the picture of 40pt or more (the row draws it at 48pt; its other image views are small
+// glyphs). Asked of the image, not of the view's bounds, which are zero until the row has laid itself out.
+static UIImage *coverIn(UIView *cell, void (^changed)(UIImageView *view)) {
+    __block UIImage *found = nil;
     SGForEachView(cell, ^(UIView *v) {
-        if (found || ![v isKindOfClass:UIImageView.class]) return;
-        if (v.bounds.size.width >= 40 && v.bounds.size.width <= 64 && v.bounds.size.height >= 40 && v.bounds.size.height <= 64) found = (UIImageView *)v;
+        if (![v isKindOfClass:UIImageView.class]) return;
+        // A picture that lands later lays nothing out, so each image view tells of it.
+        SGRObserveImage((UIImageView *)v, changed);
+        UIImage *image = ((UIImageView *)v).image;
+        if (!found && image.size.width >= 40 && image.size.height >= 40) found = image;
     });
     return found;
 }
@@ -88,23 +91,23 @@ static void refresh(UICollectionView *list) {
         }
         return;
     }
-    UIImageView *cover = sg_cover;
-    if (!cover || ![cover isDescendantOfView:cell]) {
-        cover = coverIn(cell);
-        sg_cover = cover;
-        if (cover) {
-            __weak UICollectionView *weakList = list;
-            SGRObserveImage(cover, ^(UIImageView *view) {
-                (void)view;
-                UICollectionView *strongList = weakList;
-                if (strongList) refresh(strongList);
-            });
-        }
+    __weak UICollectionView *weakList = list;
+    UIImage *image = coverIn(cell, ^(UIImageView *view) {
+        UICollectionView *strongList = weakList;
+        if (strongList) refresh(strongList);
+    });
+    if (!image && !objc_getAssociatedObject(list, &kRetryKey)) {
+        // The row builds its content after the list's pass and no pass follows: one look again, not a timer kept.
+        objc_setAssociatedObject(list, &kRetryKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            UICollectionView *strongList = weakList;
+            if (!strongList) return;
+            objc_setAssociatedObject(strongList, &kRetryKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            refresh(strongList);
+        });
     }
-    UIImage *image = cover.image;
     if (!image || image == shown) return;
     objc_setAssociatedObject(list, &kShownKey, image, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    __weak UICollectionView *weakList = list;
     SGRHomeTintForCover(image, ^(UIColor *color) {
         UICollectionView *strongList = weakList;
         // A newer cover has been asked for in the meantime.
