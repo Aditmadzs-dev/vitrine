@@ -85,24 +85,32 @@ static UIImage *symbolGlyph(NSString *name) {
     return image;
 }
 
-// Apple-style icons: the SF Symbols that stand in for Spotify's Encore glyphs, by glyph name without its Active
-// variant's suffix. The second name is the selected tab's filled symbol, where the symbol has one. A glyph that is
-// not here stays Spotify's.
-static NSArray<NSString *> *appleSymbols(id icon) {
+// Apple-style icons: the SF Symbols that stand in for Spotify's Encore glyphs. The second name is the selected
+// tab's filled symbol, where the symbol has one. A tab that is not here stays Spotify's. The tab is told by its
+// glyph's name without the Active variant's suffix, and where the build keeps the icon out of reach (9.1.78's is a
+// Swift value encoreIconOf cannot read) by its item's accessibility identifier, "TabBar.Item.<name>".
+// shortcut: the identifier's names are the English ones seen on 9.1.78 and 9.2.4; if Spotify localizes them, add
+// the tab's URI as the key.
+static NSArray<NSString *> *appleSymbols(UIView *live, id icon) {
     static NSDictionary<NSString *, NSArray<NSString *> *> *table;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
+        NSArray *home = @[@"house", @"house.fill"], *search = @[@"magnifyingglass"], *plus = @[@"plus"];
+        NSArray *library = @[@"square.stack", @"square.stack.fill"], *premium = @[@"crown", @"crown.fill"];
         table = @{
-            @"home": @[@"house", @"house.fill"],
-            @"search": @[@"magnifyingglass"],
-            @"collection": @[@"square.stack", @"square.stack.fill"],
-            @"plus": @[@"plus"],
-            @"spotifyLogo": @[@"crown"],
+            @"home": home, @"search": search, @"collection": library, @"plus": plus, @"spotifyLogo": premium,
+            @"TabBar.Item.Home": home, @"TabBar.Item.Search": search, @"TabBar.Item.Your Library": library,
+            @"TabBar.Item.Create": plus, @"TabBar.Item.Premium": premium,
         };
     });
     NSString *name = iconName(icon);
     if ([name hasSuffix:@"Active"]) name = [name substringToIndex:name.length - 6];
-    return name ? table[name] : nil;
+    if (name) return table[name];
+    for (UIView *view = live; view; view = view.superview) {
+        NSString *identifier = view.accessibilityIdentifier;
+        if ([identifier hasPrefix:@"TabBar.Item."]) return table[identifier];
+    }
+    return nil;
 }
 
 // Off on the capsule bar, whose glyphs TabBarLegacy.x learns from Spotify's live icon views.
@@ -121,7 +129,7 @@ static UIImage *drawGlyph(UIView *live, id icon, BOOL active) {
     if (symbol.length) {
         if (active && ![symbol hasSuffix:@".fill"]) activeSymbol = [symbol stringByAppendingString:@".fill"];
     } else if (appleIconsOn()) {
-        NSArray<NSString *> *pair = appleSymbols(icon);
+        NSArray<NSString *> *pair = appleSymbols(live, icon);
         symbol = pair.firstObject;
         activeSymbol = active ? pair.lastObject : symbol;
     }

@@ -1140,7 +1140,7 @@ the drag handle, a tap on a tab of the mod's own opening the Add a Tab sheet as 
 Tab; Add a tab and Use Spotify's tabs; and Split tabs. Spotify's own tabs keep their names and icons.
 Apple-style icons (`spotifyglass.redesign.tabbar.appleIcons`, off until switched on, the glass bar on iOS 26 only) draws the Encore glyphs of Home, Search,
 Your Library, Create and Premium as SF Symbols through the path the mod's own symbol tabs use (`appleSymbols` in TabBar.x, with the filled
-symbol for the selected Home and Your Library); a glyph not in that table, and a tab you gave a symbol, stays as it is. Checked
+symbol for the selected Home, Your Library and Premium; the tab is told by its glyph's name, or on a build that keeps the icon out of reach, 9.1.78, by its item's identifier `TabBar.Item.<name>`); a glyph not in that table, and a tab you gave a symbol, stays as it is. Checked
 in the simulator against harness/addtab/ (`navbar`, `icons`, `off`, `hide`, `edit`, `remove`, `links`).
 
 ## Adding a feature
