@@ -285,12 +285,11 @@ static UIMenu *lyricsTimingItem(void) {
             if (![track isEqualToString:SGKaraokePlayingTrack()]) return;
             SGLyricsSetTrackOffsetMs(track, SGLyricsTrackOffsetMs(track) + ms);
             // The menu stays up after a step, so what it says of the offset is put right as it shows.
-            for (UIContextMenuInteraction *shown in @[SGRSystemMenuFront(sg_moreButton).contextMenuInteraction ?: (id)NSNull.null, sg_lyricsHold ?: (id)NSNull.null]) {
-                if ((id)shown == NSNull.null) continue;
-                [shown updateVisibleMenuWithBlock:^UIMenu *(UIMenu *visible) {
-                    return [visible.identifier isEqualToString:kTimingMenu] ? lyricsTimingItem() ?: visible : visible;
-                }];
-            }
+            UIMenu *(^fresh)(UIMenu *) = ^UIMenu *(UIMenu *visible) {
+                return [visible.identifier isEqualToString:kTimingMenu] ? lyricsTimingItem() ?: visible : visible;
+            };
+            [SGRSystemMenuFront(sg_moreButton).contextMenuInteraction updateVisibleMenuWithBlock:fresh];
+            [sg_lyricsHold updateVisibleMenuWithBlock:fresh];
         }];
         action.attributes = UIMenuElementAttributesKeepsMenuPresented;
         [actions addObject:action];
