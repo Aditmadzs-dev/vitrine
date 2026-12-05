@@ -267,6 +267,8 @@ static NSString *offsetText(NSInteger ms) {
     return ms ? [NSString stringWithFormat:@"%+.1f s", ms / 1000.0] : @"No offset";
 }
 
+static UIMenuIdentifier const kTimingMenu = @"spotifyglass.lyricsTiming";
+
 static UIMenu *lyricsTimingItem(void) {
     NSString *track = SGKaraokePlayingTrack();
     if (!SGLyricsEnabled() || !track.length || [sheetKind() isEqualToString:@"episode"]) return nil;
@@ -278,7 +280,12 @@ static UIMenu *lyricsTimingItem(void) {
         UIAction *action = [UIAction actionWithTitle:title image:symbol(ms < 0 ? @"backward" : @"forward") identifier:nil
                                              handler:^(__unused UIAction *selected) {
             NSString *playing = SGKaraokePlayingTrack();
-            if (playing) SGLyricsSetTrackOffsetMs(playing, SGLyricsTrackOffsetMs(playing) + ms);
+            if (!playing) return;
+            SGLyricsSetTrackOffsetMs(playing, SGLyricsTrackOffsetMs(playing) + ms);
+            // The menu stays up after a step, so what it says of the offset is put right as it shows.
+            [SGRSystemMenuFront(sg_moreButton).contextMenuInteraction updateVisibleMenuWithBlock:^UIMenu *(UIMenu *visible) {
+                return [visible.identifier isEqualToString:kTimingMenu] ? lyricsTimingItem() ?: visible : visible;
+            }];
         }];
         action.attributes = UIMenuElementAttributesKeepsMenuPresented;
         [actions addObject:action];
@@ -289,7 +296,7 @@ static UIMenu *lyricsTimingItem(void) {
     }];
     reset.attributes = SGLyricsTrackOffsetMs(track) ? 0 : UIMenuElementAttributesDisabled;
     [actions addObject:reset];
-    UIMenu *menu = [UIMenu menuWithTitle:@"Lyrics timing" image:symbol(@"timer") identifier:nil options:0 children:actions];
+    UIMenu *menu = [UIMenu menuWithTitle:@"Lyrics timing" image:symbol(@"timer") identifier:kTimingMenu options:0 children:actions];
     menu.subtitle = offsetText(SGLyricsTrackOffsetMs(track));
     return menu;
 }
