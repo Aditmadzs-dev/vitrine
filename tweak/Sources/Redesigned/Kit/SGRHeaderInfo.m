@@ -387,11 +387,14 @@ static char kInfoGlassKey, kInfoDimKey;
         [self addSubview:_roundPlay];
         _measuredWidth = -1;
         [self setNeedsLayout];
-        // Once here; after that the page says when the player's state changed.
-        [self playingStateChanged];
     }
     _info.action = self.infoAction;
-    _roundPlay.source = play;
+    // Read when Spotify's button arrives, which is after the header's first passes and is when the page can name
+    // its artist; after that the page says when the player's state changed.
+    if (_roundPlay.source != play) {
+        _roundPlay.source = play;
+        [self playingStateChanged];
+    }
     if (playColor) _roundPlay.glyphColor = playColor;
     BOOL hide = play == nil;
     if (_roundPlay.hidden != hide) {

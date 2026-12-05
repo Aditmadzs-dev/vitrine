@@ -263,12 +263,6 @@ static NSMutableIndexSet *breaks(UICollectionView *list, NSInteger section, BOOL
     return all[@(section)];
 }
 
-static void relayoutOthers(UICollectionView *list, UICollectionViewCell *cell) {
-    for (UICollectionViewCell *other in list.visibleCells) {
-        if (other != cell) [other setNeedsLayout];
-    }
-}
-
 // For a cell of the track list that holds no track row.
 static void noteBreak(UICollectionViewCell *cell, BOOL again) {
     if (!numbersOn() || !SGRFindByIdentifier(cell, @"Components.UI.SectionHeadingHome", &kHeadingKey)) return;
@@ -288,7 +282,9 @@ static void noteBreak(UICollectionViewCell *cell, BOOL again) {
     if ([known containsIndex:path.item]) return;
     [known addIndex:path.item];
     // The tracks under it that were numbered before it was known.
-    relayoutOthers(list, cell);
+    for (UICollectionViewCell *other in list.visibleCells) {
+        if (other != cell) [other setNeedsLayout];
+    }
 }
 
 // Gives the row its number and makes room for it. Returns the room taken at the leading edge, 0 for none.
@@ -340,11 +336,6 @@ static CGFloat applyNumber(UICollectionViewCell *cell, UIView *row, UIView *page
     number.textColor = SGRSecondary();
     UICollectionView *list = (UICollectionView *)cell.superview;
     NSMutableIndexSet *known = breaks(list, path.section, NO);
-    // A track where the list had a heading before it changed.
-    if ([known containsIndex:path.item]) {
-        [known removeIndex:path.item];
-        relayoutOthers(list, cell);
-    }
     // No headings is no set, and a message to nil answers 0, not NSNotFound.
     NSUInteger heading = known ? [known indexLessThanIndex:path.item] : NSNotFound;
     NSString *digits = @(heading == NSNotFound ? path.item + 1 : path.item - heading).stringValue;
