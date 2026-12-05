@@ -268,6 +268,8 @@ static NSString *offsetText(NSInteger ms) {
 }
 
 static UIMenuIdentifier const kTimingMenu = @"spotifyglass.lyricsTiming";
+// The menu a hold on the footer's lyrics button brings up (SGRPlayerLyricsMenuWatch).
+static __weak UIContextMenuInteraction *sg_lyricsHold;
 
 static UIMenu *lyricsTimingItem(void) {
     NSString *track = SGKaraokePlayingTrack();
@@ -283,9 +285,12 @@ static UIMenu *lyricsTimingItem(void) {
             if (![track isEqualToString:SGKaraokePlayingTrack()]) return;
             SGLyricsSetTrackOffsetMs(track, SGLyricsTrackOffsetMs(track) + ms);
             // The menu stays up after a step, so what it says of the offset is put right as it shows.
-            [SGRSystemMenuFront(sg_moreButton).contextMenuInteraction updateVisibleMenuWithBlock:^UIMenu *(UIMenu *visible) {
-                return [visible.identifier isEqualToString:kTimingMenu] ? lyricsTimingItem() ?: visible : visible;
-            }];
+            for (UIContextMenuInteraction *shown in @[SGRSystemMenuFront(sg_moreButton).contextMenuInteraction ?: (id)NSNull.null, sg_lyricsHold ?: (id)NSNull.null]) {
+                if ((id)shown == NSNull.null) continue;
+                [shown updateVisibleMenuWithBlock:^UIMenu *(UIMenu *visible) {
+                    return [visible.identifier isEqualToString:kTimingMenu] ? lyricsTimingItem() ?: visible : visible;
+                }];
+            }
         }];
         action.attributes = UIMenuElementAttributesKeepsMenuPresented;
         [actions addObject:action];
@@ -322,6 +327,38 @@ static NSArray<UIMenuElement *> *playerItems(void) {
     UIMenu *timing = lyricsTimingItem();
     if (timing) [items addObject:timing];
     return items;
+}
+
+#pragma mark - a hold on the lyrics button
+
+// The song's lyrics source and timing where the lyrics are turned on, without the trip through the ⋯. Nothing comes
+// up for a song with neither (an episode, lyrics off).
+@interface SGRLyricsHoldMenu : NSObject <UIContextMenuInteractionDelegate>
+@end
+
+@implementation SGRLyricsHoldMenu
+- (UIContextMenuConfiguration *)contextMenuInteraction:(UIContextMenuInteraction *)interaction configurationForMenuAtLocation:(CGPoint)location {
+    NSMutableArray<UIMenuElement *> *items = [NSMutableArray array];
+    UIAction *source = lyricsSourceItem();
+    if (source) [items addObject:source];
+    UIMenu *timing = lyricsTimingItem();
+    if (timing) [items addObject:timing];
+    if (!items.count) return nil;
+    return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:nil actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggested) {
+        return [UIMenu menuWithChildren:items];
+    }];
+}
+@end
+
+void SGRPlayerLyricsMenuWatch(UIView *button) {
+    static char kHoldKey;
+    if (objc_getAssociatedObject(button, &kHoldKey)) return;
+    static SGRLyricsHoldMenu *menu;
+    if (!menu) menu = [SGRLyricsHoldMenu new];
+    UIContextMenuInteraction *hold = [[UIContextMenuInteraction alloc] initWithDelegate:menu];
+    [button addInteraction:hold];
+    objc_setAssociatedObject(button, &kHoldKey, hold, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    sg_lyricsHold = hold;
 }
 
 // What the player is playing, from its URI (spotify:track:…, spotify:episode:…, spotify:local:…): a podcast's
