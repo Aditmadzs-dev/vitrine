@@ -65,12 +65,23 @@ static UIImage *store(NSURL *picked, CGFloat longSide) {
     if (!provider) return;
     CGRect screen = UIScreen.mainScreen.nativeBounds;
     CGFloat longSide = MAX(screen.size.width, screen.size.height);
+    // A pick made while an earlier one is still being scaled wins: the earlier one is dropped, before or after its write.
+    static NSUInteger newest;
+    NSUInteger pick;
+    @synchronized(SGRPhotoPicker.class) { pick = ++newest; }
     // The file is there only inside the handler, which runs off the main thread.
     [provider loadFileRepresentationForTypeIdentifier:UTTypeImage.identifier completionHandler:^(NSURL *file, NSError *error) {
-        UIImage *image = file ? store(file, longSide) : nil;
+        UIImage *image = nil;
+        BOOL stale;
+        @synchronized(SGRPhotoPicker.class) {
+            stale = pick != newest;
+            if (!stale && file) image = store(file, longSide);
+        }
+        if (stale) return;
         if (!image) SGLog(@"redesign player: photo not read: %@", error.localizedDescription);
         dispatch_async(dispatch_get_main_queue(), ^{
             if (!image) return;
+            @synchronized(SGRPhotoPicker.class) { if (pick != newest) return; }
             sg_loaded = YES;
             sg_photo = image;
             // The player shows the new picture at once when its field is already the plain one of Black and Photo.
