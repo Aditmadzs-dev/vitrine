@@ -318,6 +318,14 @@ static void applyHeader(UIView *header, BOOL full) {
             UIView *more = SGRFindByIdentifier(weakHeader, @"Components.UI.ContextMenuButton*", &kMoreKey);
             return SGRArtistFollowing(weakPage, more.accessibilityIdentifier, on, ^{ [weakInfo trailingStateChanged]; });
         };
+        // The "i" opens About where Spotify's card further down the page does: the spotify:artist:<id>:about link.
+        info.infoAction = ^{
+            UIView *more = SGRFindByIdentifier(weakHeader, @"Components.UI.ContextMenuButton*", &kMoreKey);
+            NSURL *artist = SGRArtistURI(weakPage, more.accessibilityIdentifier);
+            NSURL *about = artist ? [NSURL URLWithString:[artist.absoluteString stringByAppendingString:@":about"]] : nil;
+            SGLog(@"redesign artist: About opens %@", about.absoluteString);
+            if (about) SGOpenSpotifyURI(about);
+        };
         info.playing = ^BOOL {
             UIView *more = SGRFindByIdentifier(weakHeader, @"Components.UI.ContextMenuButton*", &kMoreKey);
             return SGRArtistPlaying(weakPage, more.accessibilityIdentifier);
@@ -375,15 +383,7 @@ static void applyContent(UIView *header, UIView *container, SGRHeaderInfo *info,
     UIView *follow = SGRFindByIdentifier(header, @"Curation.FollowButtonElementKit.FollowButton", &kFollowKey);
     UIView *more = SGRFindByIdentifier(header, @"Components.UI.ContextMenuButton*", &kMoreKey);
     UIView *page = SGRArtistPageOf(container);
-    // The "i" opens About where Spotify's card further down the page does: the spotify:artist:<id>:about link.
-    __weak UIView *weakPage = page;
-    __weak UIView *weakMore = more;
-    [info showInfoAction:^{
-        NSURL *artist = SGRArtistURI(weakPage, weakMore.accessibilityIdentifier);
-        NSURL *about = artist ? [NSURL URLWithString:[artist.absoluteString stringByAppendingString:@":about"]] : nil;
-        SGLog(@"redesign artist: About opens %@", about.absoluteString);
-        if (about) SGOpenSpotifyURI(about);
-    } play:play trailing:follow trailingFallback:nil playColor:fieldColor];
+    [info showInfoPlay:play trailing:follow trailingFallback:nil playColor:fieldColor];
 
     // More, in the top trailing corner of the page itself rather than of the container, which scrolls away
     // with the photo: pinned there it is the same button in the same place on the album and the playlist,

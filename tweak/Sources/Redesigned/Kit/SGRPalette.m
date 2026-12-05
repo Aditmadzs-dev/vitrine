@@ -1,7 +1,9 @@
 #import <CoreImage/CoreImage.h>
+#import <objc/runtime.h>
 #import "Core/SGCore.h"
 #import "SGRPalette.h"
 #import "SGRTokens.h"
+#import "SGRAccent.h"
 
 static const size_t kSample = 64;      // the artwork shrunk to this square before its colors are read
 static const size_t kEdgeRows = 10;    // the bottom rows of it averaged into the edge color
@@ -345,3 +347,47 @@ static UIColor *tintOf(CGImageRef image, UIColor *surface, BOOL strong) {
 }
 
 @end
+
+static BOOL nearRGB(const CGFloat *c, CGFloat r, CGFloat g, CGFloat b) {
+    return fabs(c[0] - r) <= 0.02 && fabs(c[1] - g) <= 0.02 && fabs(c[2] - b) <= 0.02;
+}
+
+// The play indicator is a Lottie animation, which draws its own colors and animates them: no layer's color reaches
+// it. A color matrix on its layer draws whatever it draws in `tint` (the alpha kept), nil taking the matrix off.
+static void tintIndicator(UIView *indicator, UIColor *tint) {
+    static char kTintKey;
+    UIColor *shown = objc_getAssociatedObject(indicator, &kTintKey);
+    if (shown == tint || [shown isEqual:tint]) return;
+    objc_setAssociatedObject(indicator, &kTintKey, tint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (!tint) {
+        indicator.layer.filters = nil;
+        return;
+    }
+    CGFloat r, g, b, a;
+    [tint getRed:&r green:&g blue:&b alpha:&a];
+    const float matrix[20] = {
+        0, 0, 0, (float)r, 0,
+        0, 0, 0, (float)g, 0,
+        0, 0, 0, (float)b, 0,
+        0, 0, 0, 1, 0,
+    };
+    id filter = SGFilterOfType(@"colorMatrix");
+    [filter setValue:[NSValue valueWithBytes:matrix objCType:"{CAColorMatrix=ffffffffffffffffffff}"] forKey:@"inputColorMatrix"];
+    indicator.layer.filters = filter ? @[filter] : nil;
+}
+
+void SGRTintPlayingRow(UIView *row, UIColor *field) {
+    UIColor *tint = SGRBrightTint(field);
+    CGFloat ar, ag, ab, a;
+    [SGRAccent() getRed:&ar green:&ag blue:&ab alpha:&a];
+    SGForEachView(row, ^(UIView *v) {
+        if ([v.accessibilityIdentifier isEqualToString:@"Components.UI.PlayIndicator"]) {
+            tintIndicator(v, tint);
+            return;
+        }
+        if (!tint || ![v isKindOfClass:UILabel.class]) return;
+        UILabel *label = (UILabel *)v;
+        CGFloat c[4];
+        if ([label.textColor getRed:&c[0] green:&c[1] blue:&c[2] alpha:&c[3]] && nearRGB(c, ar, ag, ab)) label.textColor = tint;
+    });
+}

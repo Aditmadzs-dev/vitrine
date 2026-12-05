@@ -172,7 +172,7 @@ static char kInfoGlassKey, kInfoDimKey;
     UIImage *_titleImage;   // what the title's place is laid out for; the logo keeps its picture while it fades out
     SGRMirrorButton *_shuffle, *_trailing;
     SGRPlayCapsule *_play;
-    // The artist row's, made by -showInfoAction:... and never by the other pages.
+    // The artist row's, made by -showInfoPlay:... and never by the other pages.
     SGRRoundPlay *_roundPlay;
     SGRInfoButton *_info;
     __weak UIView *_creatorLink;
@@ -377,8 +377,8 @@ static char kInfoGlassKey, kInfoDimKey;
     if (changed) [self setNeedsLayout];
 }
 
-- (void)showInfoAction:(void (^)(void))action play:(UIView *)play trailing:(UIView *)trailing
-      trailingFallback:(UIImage *)trailingFallback playColor:(UIColor *)playColor {
+- (void)showInfoPlay:(UIView *)play trailing:(UIView *)trailing
+    trailingFallback:(UIImage *)trailingFallback playColor:(UIColor *)playColor {
     [self showShuffle:nil play:nil trailing:trailing trailingFallback:trailingFallback playColor:playColor];
     if (!_roundPlay) {
         _roundPlay = [[SGRRoundPlay alloc] initWithFrame:CGRectZero];
@@ -390,7 +390,7 @@ static char kInfoGlassKey, kInfoDimKey;
         // Once here; after that the page says when the player's state changed.
         [self playingStateChanged];
     }
-    _info.action = action;
+    _info.action = self.infoAction;
     _roundPlay.source = play;
     if (playColor) _roundPlay.glyphColor = playColor;
     BOOL hide = play == nil;

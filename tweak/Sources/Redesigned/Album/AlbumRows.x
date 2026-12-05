@@ -26,8 +26,7 @@
 // **The track number.** The Music app puts one at the leading edge of each row. Spotify's row has none, and its
 // element model is Swift, so the number is the row's place in its section of the list (the cell's index path),
 // counted from the last cell above it that is no track: the album's first track is item 0, and a disc's first
-// comes after its "Disc 2" heading. A track Spotify leaves out of the list (unavailable, and hidden) leaves no gap:
-// The Life Of Pablo listed 19 of its 20, numbered 1 to 19. It is a label
+// comes after its "Disc 2" heading. It is a label
 // of the mod's on the row, in a column as wide as "88" in the title's size, right-aligned so that 1 and 2 digits
 // end at the same x, and the row's text (title, artists) is moved over by the column and a gap. The number
 // fills the row's height, so it is centred whichever of the two layouts above the title has. It is no
@@ -303,7 +302,10 @@ static CGFloat applyNumber(UICollectionViewCell *cell, UIView *row, UIView *page
     // A podcast's episode page is the same template, and has no artist line for the header to have read.
     if (numbersOn() && objc_getAssociatedObject(page, &kArtistKey)) {
         path = [(UICollectionView *)cell.superview indexPathForCell:cell];
-        title = onlyLabel(SGRFindByIdentifier(row, @"EncoreConsumerMobile.View.Granular.Title", &kTitleKey) ?: titleViewByClass(row));
+        // The view found by class first where it is kept: a miss by identifier walks the row on every pass.
+        UIView *kept = objc_getAssociatedObject(row, &kTitleViewKey);
+        if (![kept isDescendantOfView:row]) kept = SGRFindByIdentifier(row, @"EncoreConsumerMobile.View.Granular.Title", &kTitleKey) ?: titleViewByClass(row);
+        title = onlyLabel(kept);
     }
     // The text's own stack: the widest box around the title that is still narrower than the row's content, which
     // holds ⋯ as well. Before the row's first layout there is none to tell.
@@ -342,7 +344,8 @@ static CGFloat applyNumber(UICollectionViewCell *cell, UIView *row, UIView *page
         [known removeIndex:path.item];
         relayoutOthers(list, cell);
     }
-    NSUInteger heading = [known indexLessThanIndex:path.item];
+    // No headings is no set, and a message to nil answers 0, not NSNotFound.
+    NSUInteger heading = known ? [known indexLessThanIndex:path.item] : NSNotFound;
     NSString *digits = @(heading == NSNotFound ? path.item + 1 : path.item - heading).stringValue;
     if (![number.text isEqualToString:digits]) number.text = digits;
     CGFloat inset = column + kNumberGap;
@@ -401,7 +404,10 @@ static void applyRow(UIView *cell, UIView *page) {
     // Before the artist line, which measures the title in the room that is left.
     applyHairline(row, applyNumber((UICollectionViewCell *)cell, row, page));
     if (hidesCredits()) applyCredit(cell, row, page);
-    objc_setAssociatedObject(row, &kRowSizeKey, [NSValue valueWithCGSize:row.bounds.size], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    NSValue *sized = objc_getAssociatedObject(row, &kRowSizeKey);
+    if (!sized || !CGSizeEqualToSize(sized.CGSizeValue, row.bounds.size)) {
+        objc_setAssociatedObject(row, &kRowSizeKey, [NSValue valueWithCGSize:row.bounds.size], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
 }
 
 // The row can change size with no layout of its cell: the first row of an album is laid out 150 pt tall while the page

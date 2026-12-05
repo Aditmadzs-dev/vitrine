@@ -704,8 +704,7 @@ Redesigned:
                   controls -- play and shuffle float over the album page outside its header, so they are concealed
                   there and the row carries the Kit's stand-ins, which draw their glyph and fire them. Each track's number
                   stands at its leading edge in a column as wide as "88" (the row's place in its section, the cell's index
-                  path, as Spotify's element model is Swift, counted from the last "Disc N" heading above it; a track Spotify
-                  does not list leaves no gap; a switch on the Albums page), its row's text and hairline
+                  path, as Spotify's element model is Swift, counted from the last "Disc N" heading above it; a switch on the Albums page), its row's text and hairline
                   after it. The playing row's title and play indicator take the cover's colour in place of the
                   accent (SGRTintPlayingRow, the playlist page's rows too). A track's artist line
                   goes where it only repeats the album's artist (with the guests the title names after "feat." and the
