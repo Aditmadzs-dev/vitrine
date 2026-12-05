@@ -1,10 +1,8 @@
-// Library redesign: the playing song's color at the top of Your Library (SGRKeyLibraryPlayingColour), shaped as Home's
-// wash behind its title is (HomeHeader.x): the cover's tint at the page's top edge, fading to clear down 480pt. It is a
-// view of the mod's own at the back of the page, under the header and the list, with no touches. It stays where it is
-// as the list scrolls under it, as Home's does. With nothing in the player there is no view at all.
-//
-// The list and its content view are cleared of any background of their own, as Home clears its feed, so the wash
-// shows through; the page's own black stays behind it.
+// Library redesign: the playing song's color behind the header of Your Library (SGRKeyLibraryPlayingColour): the
+// cover's tint at the page's top edge, fading to clear at the header's foot. The rows and the sort bar paint their own
+// black (trees, 9.1.78: id=Playlist.Row.Library bg=#000000), so a wash taller than the header would end in a hard line
+// where the list starts. It is a view of the mod's own at the back of the page, with no touches, and the rows cover it
+// as they scroll up under the header. With nothing in the player there is no view at all.
 #import <objc/runtime.h>
 #import "Core/SGCore.h"
 #import "Redesigned/Kit/SGRKit.h"
@@ -19,10 +17,9 @@
 }
 @end
 
-static const CGFloat kWashHeight = 480;   // Home's (HomeHeader.x kTintHeight)
-static char kWashKey, kListKey;
+static char kWashKey;
 static BOOL sg_follows;
-static __weak UIView *sg_page;
+static __weak UIView *sg_page, *sg_header;
 
 static void paint(SGRLibraryWashView *wash, UIColor *color, BOOL animated) {
     CAGradientLayer *layer = (CAGradientLayer *)wash.layer;
@@ -37,11 +34,7 @@ static void paint(SGRLibraryWashView *wash, UIColor *color, BOOL animated) {
     layer.colors = colors;
 }
 
-static void clearBackground(UIView *view) {
-    if (view && ![view.backgroundColor isEqual:UIColor.clearColor]) view.backgroundColor = UIColor.clearColor;
-}
-
-static void apply(UIView *page, BOOL animated) {
+static void apply(UIView *page, UIView *header, BOOL animated) {
     UIColor *color = SGRPlayingColour();
     SGRLibraryWashView *wash = objc_getAssociatedObject(page, &kWashKey);
     if (!color) {
@@ -57,24 +50,19 @@ static void apply(UIView *page, BOOL animated) {
     }
     if (wash.superview != page) [page insertSubview:wash atIndex:0];
     else if (page.subviews.firstObject != wash) [page sendSubviewToBack:wash];
-    CGRect frame = CGRectMake(0, 0, page.bounds.size.width, kWashHeight);
+    CGRect frame = CGRectMake(0, 0, page.bounds.size.width, CGRectGetMaxY([header convertRect:header.bounds toView:page]));
     if (!CGRectEqualToRect(wash.frame, frame)) wash.frame = frame;
 
-    UIView *content = nil;
-    for (UIView *sub in page.subviews) {
-        if ([NSStringFromClass(sub.class) hasSuffix:@"YourLibraryContentView"]) content = sub;
-    }
-    clearBackground(content);
-    clearBackground(SGRFindByIdentifier(content, SGRLibraryListIdentifier, &kListKey));
     // Coming in, it fades up from nothing.
     if (fresh) paint(wash, [color colorWithAlphaComponent:0], NO);
     paint(wash, color, animated || fresh);
 }
 
-void SGRLibraryWash(UIView *page) {
+void SGRLibraryWash(UIView *page, UIView *header) {
     if (!sg_follows) return;
     sg_page = page;
-    apply(page, NO);
+    sg_header = header;
+    apply(page, header, NO);
 }
 
 %ctor {
@@ -82,7 +70,7 @@ void SGRLibraryWash(UIView *page) {
     sg_follows = SGHidden(SGRKeyLibraryPlayingColour);
     if (!sg_follows) return;
     [NSNotificationCenter.defaultCenter addObserverForName:SGRPlayingColourDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
-        UIView *page = sg_page;
-        if (page) apply(page, YES);
+        UIView *page = sg_page, *header = sg_header;
+        if (page && header) apply(page, header, YES);
     }];
 }

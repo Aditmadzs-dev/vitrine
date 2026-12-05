@@ -683,8 +683,8 @@ Redesigned:
                   Spotify's: they were taken out when this was first built and put back in 0.21 (issue #20), since
                   sorting a library is not something the page can do without, and Spotify already draws them on the
                   system's own glass. Playing song's color (the Library page of Mod Settings, off until switched on, read at
-                  launch) lays the playing cover's tint, the same wash as Home's, behind the title and the list at the
-                  page's top, with no view while nothing is in the player (LibraryPlayingColour.x)
+                  launch) lays the playing cover's tint behind the header, fading to clear at the header's foot since the
+                  rows paint their own black, with no view while nothing is in the player (LibraryPlayingColour.x)
     Playlist/     the playlist page (Liked Songs and one's own too, all three being the same page) the way the Music
                   app lays one out: the cover full bleed across the top dissolving into the page's field with no seam,
                   the title, the creator and the length centered under it, one row of glass controls (shuffle, a

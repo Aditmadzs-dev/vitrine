@@ -26,7 +26,7 @@ void SGRLibraryClearScrim(UIView *header);
 
 // LibraryPlayingColour.x. The page's top washed in the playing song's color (SGRKeyLibraryPlayingColour); called on
 // every layout pass of the root page, and does nothing with the switch off. Read at launch.
-void SGRLibraryWash(UIView *page);
+void SGRLibraryWash(UIView *page, UIView *header);
 #define SGRKeyLibraryPlayingColour @"spotifyglass.redesign.library.playingColor"
 
 // LibrarySettings.m, for Mod Settings (App/ModSettings.x).
