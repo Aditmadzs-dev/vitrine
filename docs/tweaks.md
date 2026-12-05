@@ -702,7 +702,13 @@ Redesigned:
                   is decoded and moving only in front of the app with Reduce Motion and Low Power Mode off and Auto-Play
                   Video Previews on), the title, the artist and the kind and date centered under it, and the same row of glass
                   controls -- play and shuffle float over the album page outside its header, so they are concealed
-                  there and the row carries the Kit's stand-ins, which draw their glyph and fire them. A track's artist line
+                  there and the row carries the Kit's stand-ins, which draw their glyph and fire them. A long press of the
+                  cover offers Choose picture (the system photo picker, Kit/SGRPhotoPick.h, shared with the player's Photo
+                  background) and, with one set, Remove picture: the picture is kept as Application Support/Vitrine/Covers/
+                  <album id>.jpg, its longest side at most 1280 px, the id read from the page controller's
+                  spotify:album: URI (AlbumCover.m), and it replaces Spotify's cover in the hero and so gives the page
+                  field its color. It is decoded once per page visit; the animated cover is not played over it; the player,
+                  Home, Search and the Library keep Spotify's cover. A track's artist line
                   goes where it only repeats the album's artist (with the guests the title names after "feat." and the
                   like), its explicit badge drawn after the title instead (AlbumCredits.m decides, checked on the Mac
                   by harness/album-credits/; a switch on the Albums page). Under the tracks

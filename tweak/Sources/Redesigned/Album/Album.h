@@ -12,6 +12,7 @@
 //                      screen forces
 //     AlbumHeader.x    the header: the cover full bleed at the top dissolving into the field, and the Kit's
 //                      SGRHeaderInfo over it -- title, artist, kind and date, shuffle, a white Play, add
+//     AlbumCover.m     the picture the user picks for one album, stored by its id, shown by the header
 //     AlbumRows.x      the track rows on the field with no surface of their own and a hairline between them,
 //                      and no artist line where it only repeats the album's (AlbumCredits.m decides)
 //     AlbumSections.x  everything under the tracks dropped but the album's own line and its copyright: no
@@ -65,3 +66,13 @@ void SGRAlbumSetSpotifyColor(UIView *view, UIColor *color);
 void SGRAlbumHoldPage(UIView *page);
 
 void SGRAlbumClearNavigationBar(UIView *page);
+
+// AlbumCover.m. The picture the user picked for an album, stored by the album's base-62 id.
+// The id of the album page `page` is, or nil before its controller has the URI or when it is not an album's.
+NSString *SGRAlbumIDOf(UIView *page);
+BOOL SGRAlbumHasCover(NSString *albumID);
+// Decoded off the main thread; `done` runs on the main thread, and not at all without a stored picture.
+void SGRAlbumLoadCover(NSString *albumID, void (^done)(UIImage *image));
+// The system photo picker; `done` gets the stored picture (Kit/SGRPhotoPick.h).
+void SGRAlbumPickCover(NSString *albumID, void (^done)(UIImage *image));
+void SGRAlbumRemoveCover(NSString *albumID);

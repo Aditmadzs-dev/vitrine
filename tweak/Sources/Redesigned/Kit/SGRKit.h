@@ -42,6 +42,7 @@
 #import "SGRChips.h"
 #import "SGRBridges.h"
 #import "SGRPass.h"
+#import "SGRPhotoPick.h"
 #import "SGRRepaint.h"
 #import "SGRAccent.h"
 #import "SGRDrawnText.h"

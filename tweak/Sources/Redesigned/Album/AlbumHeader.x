@@ -122,7 +122,7 @@ static void watch(UIView *view, const void *key, void (^laidOut)(UIView *view)) 
 //
 // Here the hero adds the cover square with Full bleed covers off, its shadow, and Apple Music's animated cover,
 // which goes in the hero's masked content over the picture and so dissolves with it.
-@interface SGRAlbumHero : SGRStretchHero
+@interface SGRAlbumHero : SGRStretchHero <UIContextMenuInteractionDelegate>
 @property (nonatomic, readonly) UIImageView *picture;
 // Where Spotify lays its cover square out, in the hero's coordinates at rest. With Full bleed covers off the
 // picture is drawn there instead, on the field with no scrim and no mask, until an animated cover fills the
@@ -136,11 +136,15 @@ static void watch(UIView *view, const void *key, void (^laidOut)(UIView *view)) 
 // The square's shadow, copied off whichever layer under Spotify's concealed cover casts one (its ShadowContainer),
 // so the album's square has the shadow the playlist's -- Spotify's own square -- does. Once found, a no-op.
 - (void)takeShadowFrom:(UIView *)cover;
+// The album the page is, whose own picture (AlbumCover.m) shows in place of Spotify's cover while there is one; a long
+// press of the cover offers to choose or remove it. The picture is decoded once, when the id is first given.
+@property (nonatomic, copy) NSString *albumID;
 @end
 
 @implementation SGRAlbumHero {
     CALayer *_shadow;   // under the square, which clips and so cannot cast its own; beside the masked content
     __weak UIImageView *_cover;
+    UIImage *_own;   // the album's own picture, nil without one
     UIView *_extension;   // iOS 26's UIBackgroundExtensionView around the picture, nil before it
     NSString *_motionAlbum;
     AVPlayerLayer *_motion;
@@ -184,7 +188,53 @@ static void *kReadyContext = &kReadyContext;
                                       UIAccessibilityVideoAutoplayStatusDidChangeNotification]) {
         [center addObserver:self selector:@selector(sgr_updateMotionSoon) name:name object:nil];
     }
+    // The Kit's hero takes no touches; this one takes the long press of its cover. Its content stays inert.
+    self.userInteractionEnabled = YES;
+    [self addInteraction:[[UIContextMenuInteraction alloc] initWithDelegate:self]];
     return self;
+}
+
+- (void)setAlbumID:(NSString *)albumID {
+    if (!albumID || [albumID isEqualToString:_albumID]) return;
+    _albumID = [albumID copy];
+    __weak SGRAlbumHero *weakSelf = self;
+    SGRAlbumLoadCover(albumID, ^(UIImage *image) {
+        SGRAlbumHero *hero = weakSelf;
+        if (hero && !hero->_own && [hero->_albumID isEqualToString:albumID]) [hero setOwn:image];
+    });
+}
+
+// nil puts Spotify's cover back. The animated cover would show over the picture, so an own picture has none.
+- (void)setOwn:(UIImage *)image {
+    _own = image;
+    if (image && _motion) {
+        [_player pause];
+        _player = nil;
+        _looper = nil;
+        [self sgr_dropMotion];
+    }
+    [self takeCover:_cover late:NO];
+}
+
+- (UIContextMenuConfiguration *)contextMenuInteraction:(UIContextMenuInteraction *)interaction configurationForMenuAtLocation:(CGPoint)location {
+    NSString *albumID = _albumID;
+    if (!albumID || !CGRectContainsPoint([self convertRect:_picture.bounds fromView:_picture], location)) return nil;
+    __weak SGRAlbumHero *weakSelf = self;
+    return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:nil actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggested) {
+        NSMutableArray<UIMenuElement *> *actions = [NSMutableArray arrayWithObject:
+            [UIAction actionWithTitle:@"Choose picture" image:[UIImage systemImageNamed:@"photo"] identifier:nil handler:^(UIAction *action) {
+                SGRAlbumPickCover(albumID, ^(UIImage *image) { [weakSelf setOwn:image]; });
+            }]];
+        if (SGRAlbumHasCover(albumID)) {
+            UIAction *remove = [UIAction actionWithTitle:@"Remove picture" image:[UIImage systemImageNamed:@"trash"] identifier:nil handler:^(UIAction *action) {
+                SGRAlbumRemoveCover(albumID);
+                [weakSelf setOwn:nil];
+            }];
+            remove.attributes = UIMenuElementAttributesDestructive;
+            [actions addObject:remove];
+        }
+        return [UIMenu menuWithChildren:actions];
+    }];
 }
 
 - (void)dealloc {
@@ -241,7 +291,7 @@ static void *kReadyContext = &kReadyContext;
 
 - (void)playMotionForArtist:(NSString *)artist album:(NSString *)album {
     NSString *key = artist.length && album.length ? [NSString stringWithFormat:@"%@\n%@", artist, album] : nil;
-    if (!key || [key isEqualToString:_motionAlbum] || !SGEnabled(SGRKeyAlbumMotion) || !SGMotionAppleMusicOn()) return;
+    if (!key || _own || [key isEqualToString:_motionAlbum] || !SGEnabled(SGRKeyAlbumMotion) || !SGMotionAppleMusicOn()) return;
     _motionAlbum = key;
     // The player's size: at the screen's full width a square cover ran to the 1920 stream, tens of MB.
     CGFloat pixels = SGMotionPixels();
@@ -250,7 +300,7 @@ static void *kReadyContext = &kReadyContext;
     // filled into it lost its sides. An album with only a square clip gets that one.
     SGMotionAlbumCover(artist, album, SGMotionTall, pixels, ^(NSURL *file) {
         SGRAlbumHero *hero = weakSelf;
-        if (hero && file && [hero->_motionAlbum isEqualToString:key]) [hero showMotion:file];
+        if (hero && file && !hero->_own && [hero->_motionAlbum isEqualToString:key]) [hero showMotion:file];
     });
 }
 
@@ -391,7 +441,7 @@ static void *kReadyContext = &kReadyContext;
 // artwork is still being fetched while the page is already on screen. The log line says once that the watch,
 // and not one of the header's passes, is what filled the hero.
 - (void)takeCover:(UIImageView *)source late:(BOOL)late {
-    UIImage *image = source.image;
+    UIImage *image = _own ?: source.image;
     if (!image || source.bounds.size.width < kMinCover || _picture.image == image) return;
     _picture.image = image;
     // The page's field takes its color from the same picture.
@@ -652,6 +702,8 @@ static void applyHeader(UIView *header, UIView *page) {
     UIView *cover = SGRFindByIdentifier(header, @"CreativeWorkPlatform.Components.UI.ArtWorkElement.WithCoverArt", &kCoverKey);
     if (cover) applyHero(header, cover, bottom);
     SGRAlbumHero *hero = objc_getAssociatedObject(header, &kHeroKey);
+    // Until the page's controller has the URI the id is nil and the cover is Spotify's.
+    if (hero && !hero.albumID) hero.albumID = SGRAlbumIDOf(page);
     [hero playMotionForArtist:artist album:album];
 }
 
