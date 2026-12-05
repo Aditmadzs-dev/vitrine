@@ -291,11 +291,9 @@ static NSString *const kFilterHeading = @"Components.UI.SortAndFilterHeading";
 static NSHashTable<UIView *> *sg_filterHeaders;
 
 static void paintFilterHeader(UIView *header, BOOL animated) {
-    if (!isPageCell(header)) return;
     UIColor *color = SGRAlbumFieldColor(header);
     SGForEachView(header, ^(UIView *v) {
         if (![v.accessibilityIdentifier isEqualToString:kFilterHeading] || [v.backgroundColor isEqual:color]) return;
-        if (!sg_filterHeaders) sg_filterHeaders = [NSHashTable weakObjectsHashTable];
         [sg_filterHeaders addObject:header];
         // With the field, which fades to its new color over the same time.
         if (animated) [UIView animateWithDuration:SGRCrossfade animations:^{ v.backgroundColor = color; }];
@@ -341,8 +339,12 @@ void SGRAlbumClearNavigationBar(UIView *page) {
     });
     if (!SGRedesignedUI()) return;
     %init;
+    sg_filterHeaders = [NSHashTable weakObjectsHashTable];
     [NSNotificationCenter.defaultCenter addObserverForName:SGRFieldColorChangedNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
-        for (UIView *header in sg_filterHeaders.allObjects) paintFilterHeader(header, header.window != nil);
+        // Every field posts, the player's too: only the headers on the field that changed are painted.
+        for (UIView *header in sg_filterHeaders.allObjects) {
+            if (fieldOn(header) == note.object) paintFilterHeader(header, header.window != nil);
+        }
     }];
     if (SGBelowiOS26() && SGUseLegacyGlass()) {
         Class chip = SGRSwiftClass(@"EncoreConsumerMobile_BaseKit", @"NavChipView");
