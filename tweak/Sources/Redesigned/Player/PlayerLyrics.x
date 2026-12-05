@@ -304,6 +304,8 @@ static void setAwake(BOOL on, NSString *why) {
 // Main thread. Asked at each change of what it depends on: the lyrics open or shut, the player's state, the app
 // coming back. The switch is read at those changes: its page cannot be reached with the lyrics open.
 static void syncAwake(void) {
+    // Every player state report lands here, most with the lyrics shut and nothing held.
+    if (!sg_open && !sg_awake) return;
     SPTPlayerState *state = SGPlayerState();
     NSString *why = !sg_open ? @"lyrics closed" : !SGEnabled(SGRKeyLyricsKeepAwake) ? @"switch off"
                   : !(state.isPlaying && !state.isPaused) ? @"paused"
