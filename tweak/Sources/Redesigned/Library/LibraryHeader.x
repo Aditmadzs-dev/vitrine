@@ -621,6 +621,7 @@ static void clearFilterStripe(UIView *header) {
 }
 
 static void layoutRoot(UIView *page) {
+    SGRLibraryWash(page);
     UIView *header = childNamed(page, @"YourLibraryHeaderView");
     if (!header && SGSpotifyUses922Architecture()) {
         static char kModernHeaderKey;
