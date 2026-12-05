@@ -85,32 +85,58 @@ static UIImage *symbolGlyph(NSString *name) {
     return image;
 }
 
-// Apple-style icons: the SF Symbols that stand in for Spotify's Encore glyphs. The second name is the selected
-// tab's filled symbol, where the symbol has one. A tab that is not here stays Spotify's. The tab is told by its
-// glyph's name without the Active variant's suffix, and where the build keeps the icon out of reach (9.1.78's is a
-// Swift value encoreIconOf cannot read) by its item's accessibility identifier, "TabBar.Item.<name>".
-// shortcut: the identifier's names are the English ones seen on 9.1.78 and 9.2.4; if Spotify localizes them, add
-// the tab's URI as the key.
-static NSArray<NSString *> *appleSymbols(UIView *live, id icon) {
+// Apple-style icons: the SF Symbols that stand in for Spotify's Encore glyphs, by glyph name. The second name is
+// the selected tab's filled symbol, where the symbol has one. A glyph that is not here stays Spotify's.
+static NSDictionary<NSString *, NSArray<NSString *> *> *appleTable(void) {
     static NSDictionary<NSString *, NSArray<NSString *> *> *table;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        NSArray *home = @[@"house", @"house.fill"], *search = @[@"magnifyingglass"], *plus = @[@"plus"];
-        NSArray *library = @[@"square.stack", @"square.stack.fill"], *premium = @[@"crown", @"crown.fill"];
         table = @{
-            @"home": home, @"search": search, @"collection": library, @"plus": plus, @"spotifyLogo": premium,
-            @"TabBar.Item.Home": home, @"TabBar.Item.Search": search, @"TabBar.Item.Your Library": library,
-            @"TabBar.Item.Create": plus, @"TabBar.Item.Premium": premium,
+            @"home": @[@"house", @"house.fill"],
+            @"search": @[@"magnifyingglass"],
+            @"collection": @[@"square.stack", @"square.stack.fill"],
+            @"plus": @[@"plus"],
+            @"spotifyLogo": @[@"crown", @"crown.fill"],
         };
     });
+    return table;
+}
+
+// The table's glyph an icon view shows. 9.1.78 and 9.2.4 keep the view's icon as a Swift Encore.Icon, which has no
+// name Objective-C can ask for (encoreIconOf gives nil there), so it is told by identity: +[SPTEncoreIcon home] and
+// the rest wrap the same Encore.Icon objects, one per glyph. The item's accessibility identifier is no use for
+// this: Spotify builds it from the localized title.
+static NSString *appleGlyphOf(UIView *live, id icon) {
     NSString *name = iconName(icon);
-    if ([name hasSuffix:@"Active"]) name = [name substringToIndex:name.length - 6];
-    if (name) return table[name];
-    for (UIView *view = live; view; view = view.superview) {
-        NSString *identifier = view.accessibilityIdentifier;
-        if ([identifier hasPrefix:@"TabBar.Item."]) return table[identifier];
+    if (name) return [name hasSuffix:@"Active"] ? [name substringToIndex:name.length - 6] : name;
+    Class wrapperClass = NSClassFromString(@"SPTEncoreIcon");
+    Ivar held = class_getInstanceVariable(live.class, "icon");
+    void *shown = held ? *(void **)((uint8_t *)(__bridge void *)live + ivar_getOffset(held)) : NULL;
+    if (!shown || !wrapperClass) return nil;
+    unsigned int count = 0;
+    Ivar *ivars = class_copyIvarList(wrapperClass, &count);
+    NSString *found = nil;
+    for (NSString *glyph in appleTable()) {
+        for (NSString *variant in @[glyph, [glyph stringByAppendingString:@"Active"]]) {
+            SEL selector = NSSelectorFromString(variant);
+            if (![wrapperClass respondsToSelector:selector]) continue;
+            id wrapper = ((id (*)(id, SEL))objc_msgSend)(wrapperClass, selector);
+            if (![wrapper isKindOfClass:wrapperClass]) continue;
+            for (unsigned int i = 0; i < count && !found; i++) {
+                ptrdiff_t offset = ivar_getOffset(ivars[i]);
+                if (offset + sizeof(void *) > class_getInstanceSize(wrapperClass)) continue;
+                if (*(void **)((uint8_t *)(__bridge void *)wrapper + offset) == shown) found = glyph;
+            }
+        }
+        if (found) break;
     }
-    return nil;
+    free(ivars);
+    return found;
+}
+
+static NSArray<NSString *> *appleSymbols(UIView *live, id icon) {
+    NSString *glyph = appleGlyphOf(live, icon);
+    return glyph ? appleTable()[glyph] : nil;
 }
 
 // Off on the capsule bar, whose glyphs TabBarLegacy.x learns from Spotify's live icon views.
