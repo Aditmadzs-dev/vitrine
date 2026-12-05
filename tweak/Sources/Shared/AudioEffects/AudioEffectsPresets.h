@@ -95,6 +95,7 @@ NSArray<NSDictionary<NSString *, NSString *> *> *SGAutoEqRememberedOutputs(void)
 #define SGKeyDSPBalance          @"spotifyglass.audioBalance"
 
 // The balance of the output playing now (0 before the first SGAutoEqOutputChanged), and a new one for it,
-// applied to the engine. Main thread.
+// applied to the engine. Set on the main thread; read from any, the engine's apply queue included. Reset all
+// effects leaves it, like the corrections remembered per output.
 NSInteger SGAutoEqBalance(void);
 void SGAutoEqSetBalance(NSInteger percent);

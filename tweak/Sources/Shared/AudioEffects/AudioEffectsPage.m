@@ -209,6 +209,11 @@ NSString *SGDSPSummary(void) {
 #pragma mark - numbers
 
 // On the step's grid (every range starts on it), without the float noise of getting there.
+// A row's range: its key's, or the balance's, whose number is not a dsp key.
+static SGDSPRange rangeOf(SGDSPRow *row) {
+    return row.set ? (SGDSPRange){-100, 100, 0, 1} : SGDSPRangeFor(row.key);
+}
+
 static double snapped(SGDSPRange range, double value) {
     if (range.step > 0) value = round(round(value / range.step) * range.step * 1e6) / 1e6;
     return MAX(range.min, MIN(range.max, value));
@@ -295,7 +300,7 @@ static UIFont *tabular(UIFont *font) {
 
 - (void)showRow:(SGDSPRow *)row {
     _row = row;
-    SGDSPRange range = row.set ? (SGDSPRange){-100, 100, 0, 1} : SGDSPRangeFor(row.key);
+    SGDSPRange range = rangeOf(row);
     NSInteger count = range.step > 0 ? (NSInteger)lround((range.max - range.min) / range.step) : 0;
     _detents = count > 0 && count <= 24;
     _title.font = SGTitleFont();
@@ -325,7 +330,7 @@ static UIFont *tabular(UIFont *font) {
 }
 
 - (void)moved {
-    double value = snapped(_row.set ? (SGDSPRange){-100, 100, 0, 1} : SGDSPRangeFor(_row.key), _slider.value);
+    double value = snapped(rangeOf(_row), _slider.value);
     // The balance catches on the middle, so Center is easy to find again.
     if (_row.set && fabs(value) <= 3) value = 0;
     if (_detents || (_row.set && value == 0)) _slider.value = (float)value;
