@@ -784,7 +784,7 @@ typedef NS_ENUM(NSInteger, SGRNavbarSection) {
 
 - (NSString *)footerFor:(NSInteger)section {
     if (section == SGRNavbarSectionSwitch && !SGEnabled(SGRKeyNavbar))
-        return @"Off, the bar shows Spotify's own tabs in Spotify's order. Your list is kept for when it is on again.";
+        return @"With Custom tab bar off, the bar shows Spotify's own tabs in Spotify's order. Your list is kept for when it is on again.";
     if (section == SGRNavbarSectionTabs)
         return @"Drag a tab to move it. Tap one you added to rename it or change its icon, or one of Spotify's to hide it.";
     return nil;

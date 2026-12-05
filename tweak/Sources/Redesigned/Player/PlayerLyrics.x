@@ -288,13 +288,15 @@ BOOL SGRPlayerLyricsOpen(void) {
 
 #pragma mark - the screen stays on
 
-// Whether this feature holds the idle timer off; it never lets go of one it did not take, as the driver or Spotify may hold it.
+// Whether this feature holds the idle timer off. It lets go only of a hold it took, and takes the hold again when
+// something else (the driver's own timer) has let go of it meanwhile.
 static BOOL sg_awake;
 
 static void setAwake(BOOL on, NSString *why) {
-    if (on == sg_awake) return;
+    UIApplication *app = UIApplication.sharedApplication;
+    if (on == sg_awake && (!on || app.idleTimerDisabled)) return;
     sg_awake = on;
-    UIApplication.sharedApplication.idleTimerDisabled = on;
+    app.idleTimerDisabled = on;
     if (on) SGLog(@"redesign lyrics: screen kept on");
     else SGLog(@"redesign lyrics: screen released (%@)", why);
 }
