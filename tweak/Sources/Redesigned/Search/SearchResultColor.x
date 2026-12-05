@@ -38,9 +38,7 @@ static NSString *const kListIdentifier = @"search.results";
 }
 @end
 
-static char kWashKey, kShownKey, kRetryKey;
-
-static void refresh(UICollectionView *list);
+static char kWashKey, kShownKey, kRetryKey, kCellKey;
 
 static void paint(UICollectionView *list, UIColor *color) {
     SGRSearchWash *wash = objc_getAssociatedObject(list, &kWashKey);
@@ -80,7 +78,9 @@ static UIImage *coverIn(UIView *cell, void (^changed)(UIImageView *view)) {
     return found;
 }
 
-static void refresh(UICollectionView *list) {
+// `pass` is the list's own layout pass, which runs on every frame of a scroll: once item 0's cell has given its
+// cover, a pass with the same cell has nothing to look for. A picture that changes in that cell tells of it itself.
+static void refresh(UICollectionView *list, BOOL pass) {
     UIImage *shown = objc_getAssociatedObject(list, &kShownKey);
     UICollectionViewCell *cell = [list cellForItemAtIndexPath:[NSIndexPath indexPathForItem:0 inSection:0]];
     if (!cell) {
@@ -91,19 +91,22 @@ static void refresh(UICollectionView *list) {
         }
         return;
     }
+    if (pass && shown && objc_getAssociatedObject(cell, &kCellKey) == shown) return;
     __weak UICollectionView *weakList = list;
     UIImage *image = coverIn(cell, ^(UIImageView *view) {
         UICollectionView *strongList = weakList;
-        if (strongList) refresh(strongList);
+        if (strongList) refresh(strongList, NO);
     });
-    if (!image && !objc_getAssociatedObject(list, &kRetryKey)) {
-        // The row builds its content after the list's pass and no pass follows: one look again, not a timer kept.
-        objc_setAssociatedObject(list, &kRetryKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    // On the cell, the cover it gave: a cell reused for another row and back no longer matches what is shown.
+    objc_setAssociatedObject(cell, &kCellKey, image, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (!image && !objc_getAssociatedObject(cell, &kRetryKey)) {
+        // The row builds its content after the list's pass and no pass follows: one look again for each cell and
+        // never a second, so a top result with no cover does not keep a timer going. A cover that lands later
+        // tells of it through its image view.
+        objc_setAssociatedObject(cell, &kRetryKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             UICollectionView *strongList = weakList;
-            if (!strongList) return;
-            objc_setAssociatedObject(strongList, &kRetryKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            refresh(strongList);
+            if (strongList) refresh(strongList, NO);
         });
     }
     if (!image || image == shown) return;
@@ -128,6 +131,6 @@ SGModRow *SGRSearchResultColorRow(void) {
         return;
     }
     SGRPassView(list, ^(UIView *view) {
-        if ([view.accessibilityIdentifier isEqualToString:kListIdentifier]) refresh((UICollectionView *)view);
+        if ([view.accessibilityIdentifier isEqualToString:kListIdentifier]) refresh((UICollectionView *)view, YES);
     });
 }
