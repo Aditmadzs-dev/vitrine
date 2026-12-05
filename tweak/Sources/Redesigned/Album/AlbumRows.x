@@ -47,7 +47,7 @@ static const CGFloat kBadgeGap = 4;
 static const CGFloat kNumberGap = 12;
 
 static char kRowKey, kSubtitleKey, kLineKey, kTitleKey, kBadgeKey, kArtistKey, kChangeKey, kRowSizeKey;
-static char kNumberKey, kTextKey;
+static char kNumberKey, kTextKey, kTitleViewKey;
 
 static void clearSurface(UIView *view) {
     UIColor *color = view.backgroundColor;
@@ -233,6 +233,19 @@ static void restoreNumber(UIView *row) {
     [(UIView *)objc_getAssociatedObject(row, &kNumberKey) removeFromSuperview];
 }
 
+// Spotify 9.2.4 draws the row with views of its own that carry no identifier (RetrievalRowElementUI.TitleView in the
+// tree of its album page): the title's is found by its class, and kept on the row.
+static UIView *titleViewByClass(UIView *row) {
+    UIView *kept = objc_getAssociatedObject(row, &kTitleViewKey);
+    if (kept && [kept isDescendantOfView:row]) return kept;
+    __block UIView *found = nil;
+    SGForEachView(row, ^(UIView *v) {
+        if (!found && [NSStringFromClass(v.class) hasSuffix:@"RetrievalRowElementUI9TitleView"]) found = v;
+    });
+    objc_setAssociatedObject(row, &kTitleViewKey, found, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return found;
+}
+
 // Gives the row its number and makes room for it. Returns the room taken at the leading edge, 0 for none.
 //
 // Nothing of Spotify's layout is changed: a frame set inside its list row is put back by the row's next layout, and
@@ -245,7 +258,7 @@ static CGFloat applyNumber(UICollectionViewCell *cell, UIView *row, UIView *page
     // A podcast's episode page is the same template, and has no artist line for the header to have read.
     if (numbersOn() && objc_getAssociatedObject(page, &kArtistKey)) {
         path = [(UICollectionView *)cell.superview indexPathForCell:cell];
-        title = onlyLabel(SGRFindByIdentifier(row, @"EncoreConsumerMobile.View.Granular.Title", &kTitleKey));
+        title = onlyLabel(SGRFindByIdentifier(row, @"EncoreConsumerMobile.View.Granular.Title", &kTitleKey) ?: titleViewByClass(row));
     }
     // The text's own stack: the widest box around the title that is still narrower than the row's content, which
     // holds ⋯ as well. Before the row's first layout there is none to tell.
