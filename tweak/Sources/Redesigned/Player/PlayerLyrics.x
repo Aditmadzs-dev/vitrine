@@ -300,7 +300,7 @@ static void setAwake(BOOL on, NSString *why) {
 }
 
 // Main thread. Asked at each change of what it depends on: the lyrics open or shut, the player's state, the app
-// coming back, the switch.
+// coming back. The switch is read at those changes: its page cannot be reached with the lyrics open.
 static void syncAwake(void) {
     SPTPlayerState *state = SGPlayerState();
     NSString *why = !sg_open ? @"lyrics closed" : !SGEnabled(SGRKeyLyricsKeepAwake) ? @"switch off"
@@ -977,13 +977,6 @@ BOOL SGRPlayerLyricsNone(void) {
         for (NSNumber *wait in @[@1, @3]) {
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait.doubleValue * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ SGRPlayerLyricsChanged(); });
         }
-    }];
-    // The switch is read live. Defaults change on any thread, so main hears of it by dispatch, not by queue:mainQueue.
-    [NSNotificationCenter.defaultCenter addObserverForName:NSUserDefaultsDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            SGPrefsChanged();
-            syncAwake();
-        });
     }];
     // VoiceOver keeps the controls up: turned on, it brings them back.
     [NSNotificationCenter.defaultCenter addObserverForName:UIAccessibilityVoiceOverStatusDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
