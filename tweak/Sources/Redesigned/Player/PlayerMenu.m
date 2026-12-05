@@ -279,9 +279,9 @@ static UIMenu *lyricsTimingItem(void) {
         NSString *title = [NSString stringWithFormat:@"%@ %.1f s", ms < 0 ? @"Earlier" : @"Later", labs(ms) / 1000.0];
         UIAction *action = [UIAction actionWithTitle:title image:symbol(ms < 0 ? @"backward" : @"forward") identifier:nil
                                              handler:^(__unused UIAction *selected) {
-            NSString *playing = SGKaraokePlayingTrack();
-            if (!playing) return;
-            SGLyricsSetTrackOffsetMs(playing, SGLyricsTrackOffsetMs(playing) + ms);
+            // The menu is the song's it opened on: a step after the song has changed moves nothing.
+            if (![track isEqualToString:SGKaraokePlayingTrack()]) return;
+            SGLyricsSetTrackOffsetMs(track, SGLyricsTrackOffsetMs(track) + ms);
             // The menu stays up after a step, so what it says of the offset is put right as it shows.
             [SGRSystemMenuFront(sg_moreButton).contextMenuInteraction updateVisibleMenuWithBlock:^UIMenu *(UIMenu *visible) {
                 return [visible.identifier isEqualToString:kTimingMenu] ? lyricsTimingItem() ?: visible : visible;
@@ -291,8 +291,7 @@ static UIMenu *lyricsTimingItem(void) {
         [actions addObject:action];
     }
     UIAction *reset = [UIAction actionWithTitle:@"Reset" image:symbol(@"arrow.counterclockwise") identifier:nil handler:^(__unused UIAction *selected) {
-        NSString *playing = SGKaraokePlayingTrack();
-        if (playing) SGLyricsSetTrackOffsetMs(playing, 0);
+        if ([track isEqualToString:SGKaraokePlayingTrack()]) SGLyricsSetTrackOffsetMs(track, 0);
     }];
     reset.attributes = SGLyricsTrackOffsetMs(track) ? 0 : UIMenuElementAttributesDisabled;
     [actions addObject:reset];

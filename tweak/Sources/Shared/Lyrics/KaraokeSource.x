@@ -462,6 +462,8 @@ NSInteger SGKaraokeDelayMs(void) {
 }
 
 void SGKaraokeSeek(NSInteger ms) {
+    // A song's own offset can be negative, and a first line's start plus it below 0.
+    ms = MAX(0, ms);
     id player = sg_player;
     if (![player respondsToSelector:@selector(seekTo:)]) {
         SGLog(@"seek: to %ld ms, but no player to seek", (long)ms);
