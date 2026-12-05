@@ -51,7 +51,7 @@ typedef NS_ENUM(NSInteger, SGRPlayerBackgroundKind) {
     SGRPlayerBackgroundBlack,      // plain black, nothing moving; last, so stored choices keep their meaning
     SGRPlayerBackgroundPhoto,      // a picture of the user's over black, nothing moving (PlayerPhoto.m)
 };
-// The player's ⋯ menu switches between the last four, which share the field of the Fluid launch, without a restart.
+// The player's ⋯ menu switches between Fluid, Animated, the Visualizer and Black, which share the field of the Fluid launch, without a restart.
 SGRPlayerBackgroundKind SGRPlayerBackground(void);
 // The names of the choices, in order.
 NSArray<NSString *> *SGRPlayerBackgroundNames(void);
@@ -72,7 +72,7 @@ void SGRPlayerFieldSetBackground(SGRArtworkField *field, SGRPlayerBackgroundKind
 // The stored picture, decoded once and kept; nil when none was picked.
 UIImage *SGRPlayerPhoto(void);
 // Opens the system photo picker over the top controller. The picked image replaces the stored one, then `done`
-// runs on main. A failed write is logged and leaves the old picture.
+// runs on main. A picture that cannot be read or written is logged, leaves the old one and does not run `done`.
 void SGRPlayerPickPhoto(void (^done)(void));
 
 #pragma mark - the cover (PlayerArtwork.x)
