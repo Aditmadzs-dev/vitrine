@@ -145,6 +145,7 @@ static void watch(UIView *view, const void *key, void (^laidOut)(UIView *view)) 
     CALayer *_shadow;   // under the square, which clips and so cannot cast its own; beside the masked content
     __weak UIImageView *_cover;
     UIImage *_own;   // the album's own picture, nil without one
+    BOOL _ownLoading;   // its file is there and being decoded: no animated cover is fetched meanwhile
     UIView *_extension;   // iOS 26's UIBackgroundExtensionView around the picture, nil before it
     NSString *_motionAlbum;
     AVPlayerLayer *_motion;
@@ -197,6 +198,9 @@ static void *kReadyContext = &kReadyContext;
 - (void)setAlbumID:(NSString *)albumID {
     if (!albumID || [albumID isEqualToString:_albumID]) return;
     _albumID = [albumID copy];
+    // Most albums have no picture of their own: one stat, and nothing is dispatched.
+    if (!SGRAlbumHasCover(albumID)) return;
+    _ownLoading = YES;
     __weak SGRAlbumHero *weakSelf = self;
     SGRAlbumLoadCover(albumID, ^(UIImage *image) {
         SGRAlbumHero *hero = weakSelf;
@@ -291,7 +295,7 @@ static void *kReadyContext = &kReadyContext;
 
 - (void)playMotionForArtist:(NSString *)artist album:(NSString *)album {
     NSString *key = artist.length && album.length ? [NSString stringWithFormat:@"%@\n%@", artist, album] : nil;
-    if (!key || _own || [key isEqualToString:_motionAlbum] || !SGEnabled(SGRKeyAlbumMotion) || !SGMotionAppleMusicOn()) return;
+    if (!key || _own || _ownLoading || [key isEqualToString:_motionAlbum] || !SGEnabled(SGRKeyAlbumMotion) || !SGMotionAppleMusicOn()) return;
     _motionAlbum = key;
     // The player's size: at the screen's full width a square cover ran to the 1920 stream, tens of MB.
     CGFloat pixels = SGMotionPixels();
@@ -481,6 +485,9 @@ static void applyHero(UIView *header, UIView *cover, CGFloat bottom) {
     if (!hero) {
         hero = [[SGRAlbumHero alloc] initWithFrame:CGRectZero];
         objc_setAssociatedObject(header, &kHeroKey, hero, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        // Read once, by reflection: the header has its cover by now, so the page's controller has its URI. A podcast
+        // episode, which shares this header, has no album id and keeps Spotify's cover.
+        hero.albumID = SGRAlbumIDOf(SGRAlbumPageOf(header));
     }
     if (hero.superview != header) [header insertSubview:hero atIndex:0];
     else if (header.subviews.firstObject != hero) [header sendSubviewToBack:hero];
@@ -702,8 +709,6 @@ static void applyHeader(UIView *header, UIView *page) {
     UIView *cover = SGRFindByIdentifier(header, @"CreativeWorkPlatform.Components.UI.ArtWorkElement.WithCoverArt", &kCoverKey);
     if (cover) applyHero(header, cover, bottom);
     SGRAlbumHero *hero = objc_getAssociatedObject(header, &kHeroKey);
-    // Until the page's controller has the URI the id is nil and the cover is Spotify's.
-    if (hero && !hero.albumID) hero.albumID = SGRAlbumIDOf(page);
     [hero playMotionForArtist:artist album:album];
 }
 

@@ -68,7 +68,8 @@ void SGRAlbumHoldPage(UIView *page);
 void SGRAlbumClearNavigationBar(UIView *page);
 
 // AlbumCover.m. The picture the user picked for an album, stored by the album's base-62 id.
-// The id of the album page `page` is, or nil before its controller has the URI or when it is not an album's.
+// The id of the album page `page` is, or nil before its controller has the URI or when it is not an album's. Reads the
+// controllers above the page by reflection, so not for a layout pass.
 NSString *SGRAlbumIDOf(UIView *page);
 BOOL SGRAlbumHasCover(NSString *albumID);
 // Decoded off the main thread; `done` runs on the main thread, and not at all without a stored picture.
