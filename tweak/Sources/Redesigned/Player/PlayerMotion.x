@@ -716,8 +716,9 @@ static BOOL beginTrack(NSString *track) {
 
 #pragma mark - the ⋯ menu's switch (Shared/Player/SpeedPitch.h)
 
-// Fluid, Animated and the Visualizer share the field, so the menu moves between them without a restart. The
-// other backgrounds are a field of another kind, chosen on the Player page (PlayerSettings.m).
+// Fluid, Animated, the Visualizer and Black share the field, so the menu moves between them without a restart
+// when the player launched on one of the first three. The other backgrounds are a field of another kind, chosen
+// on the Player page (PlayerSettings.m).
 BOOL SGPlayerMenuOffersAnimatedArtwork(void) {
     return sg_follower && SGRPlayerBackground() >= SGRPlayerBackgroundFluid;
 }
@@ -775,7 +776,8 @@ void SGPlayerMenuSetAnimatedArtwork(BOOL on) {
 %ctor {
     if (!SGRedesignedUI()) return;
     SGRPlayerBackgroundKind background = SGRPlayerBackground();
-    if (background < SGRPlayerBackgroundFluid) return;
+    // Black launches with nothing to look up; the menu then offers no switch, as for Still and Colors.
+    if (background < SGRPlayerBackgroundFluid || background == SGRPlayerBackgroundBlack) return;
     sg_videos = [NSHashTable weakObjectsHashTable];
     // Here rather than on the clip's view, which is gone while they hold it off: the track is walked again
     // as either changes. The power state is reported off the main thread, which must not wait for main

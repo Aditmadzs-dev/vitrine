@@ -46,6 +46,7 @@ static NSArray<NSString *> *backgroundNotes(void) {
         @"The cover itself, blurred and slowly turning. It rests while a song is paused.",
         @"The song's Canvas or the album's moving cover, else Fluid. The player's ⋯ menu switches between this, Fluid and Visualizer.",
         @"The song's sound as gentle hills in the cover's colors, over Fluid held still. They settle while a song is paused.",
+        @"Plain black, with nothing moving.",
     ];
 }
 
@@ -193,7 +194,8 @@ static NSArray<NSString *> *backgroundNotes(void) {
     };
     void (^apply)(void) = ^{
         self->_field.flows = kind == SGRPlayerBackgroundColours;
-        self->_field.fluid = kind >= SGRPlayerBackgroundFluid;
+        self->_field.fluid = kind >= SGRPlayerBackgroundFluid && kind != SGRPlayerBackgroundBlack;
+        self->_field.solidBlack = kind == SGRPlayerBackgroundBlack;
         [self->_motion removeFromSuperview];
         self->_motion = kind == SGRPlayerBackgroundAnimated ? SGRPlayerMotionPreview(arrived) : nil;
         if (self->_motion) [self insertSubview:self->_motion aboveSubview:self->_field];

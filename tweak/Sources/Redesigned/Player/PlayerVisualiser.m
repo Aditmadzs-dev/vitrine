@@ -522,6 +522,6 @@ void SGRPlayerMenuSetBackground(SGRPlayerBackgroundKind kind) {
     if (kind == SGRPlayerBackgroundAnimated || current == SGRPlayerBackgroundAnimated) SGPlayerMenuSetAnimatedArtwork(kind == SGRPlayerBackgroundAnimated);
     if (kind != SGRPlayerBackgroundAnimated) SGSetInt(SGRKeyPlayerBackground, kind);
     SGLog(@"redesign player: background switched to %@ from the menu", SGRPlayerBackgroundNames()[(NSUInteger)kind]);
-    SGRPlayerHoldField();
+    SGRPlayerFieldApplyBackground();
     SGRPlayerVisualiserUpdate();
 }
