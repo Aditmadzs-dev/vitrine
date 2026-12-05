@@ -385,9 +385,17 @@ void SGRTintPlayingRow(UIView *row, UIColor *field) {
             tintIndicator(v, tint);
             return;
         }
-        if (!tint || ![v isKindOfClass:UILabel.class]) return;
+        if (![v isKindOfClass:UILabel.class]) return;
         UILabel *label = (UILabel *)v;
+        // A label still in the tint this gave it is this function's too: the field goes from Spotify's color to the
+        // cover's while the row plays, and the title would keep the first.
+        static char kGivenKey;
+        UIColor *given = objc_getAssociatedObject(label, &kGivenKey);
+        UIColor *next = tint ?: SGRAccent();
         CGFloat c[4];
-        if ([label.textColor getRed:&c[0] green:&c[1] blue:&c[2] alpha:&c[3]] && nearRGB(c, ar, ag, ab)) label.textColor = tint;
+        BOOL own = given && [label.textColor isEqual:given];
+        if (!own && !(tint && [label.textColor getRed:&c[0] green:&c[1] blue:&c[2] alpha:&c[3]] && nearRGB(c, ar, ag, ab))) return;
+        if (![label.textColor isEqual:next]) label.textColor = next;
+        objc_setAssociatedObject(label, &kGivenKey, tint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     });
 }

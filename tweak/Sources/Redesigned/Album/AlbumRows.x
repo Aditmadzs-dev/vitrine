@@ -250,7 +250,8 @@ static UIView *titleViewByClass(UIView *row) {
 // The list's headings, by section: a two-disc album has a "Disc 1" and a "Disc 2" heading among its tracks, in the
 // same kind of cell and content as a track (The Wall: the headings are items 0 and 14, each a
 // Components.UI.SectionHeadingHome), and each disc counts from 1. A heading is known once its cell has been laid
-// out, which a list scrolled from its top has done before the tracks under it show. Kept on the list, since the
+// out, which a list scrolled from its top has done before the tracks under it show; a list that lands under a
+// heading it never laid out counts on from the disc before until the heading shows. Kept on the list, since the
 // page has others.
 static NSMutableIndexSet *breaks(UICollectionView *list, NSInteger section, BOOL make) {
     NSMutableDictionary<NSNumber *, NSMutableIndexSet *> *all = objc_getAssociatedObject(list, &kBreaksKey);
