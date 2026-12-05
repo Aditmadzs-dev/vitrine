@@ -18,9 +18,7 @@ static BOOL newVersion(void) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             BOOL fresh = newVersion();
             [NSUserDefaults.standardUserDefaults setObject:@(SG_VERSION) forKey:SGKeyWhatsNewSeen];
-            BOOL toured = SGFlag(SGKeyOnboardingSeen, NO);
-            SGSettingsNewVersionStarted(fresh && toured);
-            if (!toured) SGShowOnboarding();
+            if (!SGFlag(SGKeyOnboardingSeen, NO)) SGShowOnboarding();
             else if (fresh) SGShowWhatsNew();
         });
     });
@@ -29,6 +27,8 @@ static BOOL newVersion(void) {
 
 %ctor {
     SGCheckEnvironmentOnce();
+    // Here, not with the sheet: the sheet waits for a Home that some accounts never get, and stores the version.
+    SGSettingsNewVersionStarted(SGFlag(SGKeyOnboardingSeen, NO) && newVersion());
     if (SGFlag(SGKeyOnboardingSeen, NO) && !newVersion()) return;
     %init;
     SGRequireClasses(@[@"_TtC19Home_FunkisPageImpl20FunkisViewController"]);
