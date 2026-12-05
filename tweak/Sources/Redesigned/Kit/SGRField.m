@@ -74,6 +74,7 @@ const NSTimeInterval SGRFieldHoldLimit = 1.0;
     NSUInteger _generation;
     BOOL _read;
     BOOL _solidBlack;
+    CALayer *_photoLayer;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -135,6 +136,8 @@ const NSTimeInterval SGRFieldHoldLimit = 1.0;
     _backdrop.frame = CGRectMake(0, 0, bounds.size.width, [self backdropHeightNow]);
     _flow.frame = CGRectMake(0, 0, bounds.size.width, [self backdropHeightNow]);
     _fluidLayer.frame = painted;
+    _photoLayer.frame = painted;
+    _photoLayer.sublayers.firstObject.frame = _photoLayer.bounds;
     // The screen's part of it, so the copies turn about it and the shade ends at the screen's foot.
     _fluidLayer.visibleRect = CGRectMake(bleed.left, bleed.top, bounds.size.width, height);
     [CATransaction commit];
@@ -201,6 +204,29 @@ const NSTimeInterval SGRFieldHoldLimit = 1.0;
     _image = nil;
     _identity = nil;
     [self setArtwork:image identity:identity animated:NO];
+}
+
+- (void)setPhoto:(UIImage *)photo {
+    if (photo == _photo) return;
+    _photo = photo;
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    if (photo && !_photoLayer) {
+        _photoLayer = [CALayer layer];
+        _photoLayer.actions = noActions();
+        _photoLayer.contentsGravity = kCAGravityResizeAspectFill;
+        _photoLayer.masksToBounds = YES;
+        // 35 % black, so white text keeps its contrast over a bright picture.
+        CALayer *veil = [CALayer layer];
+        veil.actions = noActions();
+        veil.backgroundColor = [UIColor colorWithWhite:0 alpha:0.35].CGColor;
+        [_photoLayer addSublayer:veil];
+        [self.layer insertSublayer:_photoLayer above:_solid];
+    }
+    _photoLayer.contents = (__bridge id)photo.CGImage;
+    _photoLayer.hidden = !photo;
+    [CATransaction commit];
+    [self setNeedsLayout];
 }
 
 - (void)setMotionHeld:(BOOL)held {

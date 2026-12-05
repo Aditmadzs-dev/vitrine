@@ -778,7 +778,7 @@ void SGPlayerMenuSetAnimatedArtwork(BOOL on) {
     if (!SGRedesignedUI()) return;
     SGRPlayerBackgroundKind background = SGRPlayerBackground();
     // Black launches with nothing to look up; the menu then offers no switch, as for Still and Colors.
-    if (background < SGRPlayerBackgroundFluid || background == SGRPlayerBackgroundBlack) return;
+    if (background < SGRPlayerBackgroundFluid || background >= SGRPlayerBackgroundBlack) return;
     sg_videos = [NSHashTable weakObjectsHashTable];
     // Here rather than on the clip's view, which is gone while they hold it off: the track is walked again
     // as either changes. The power state is reported off the main thread, which must not wait for main

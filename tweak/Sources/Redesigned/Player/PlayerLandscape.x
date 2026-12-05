@@ -93,7 +93,7 @@ static UIButton *controlButton(NSString *symbol, CGFloat size, NSString *label, 
     _field = [[SGRArtworkField alloc] initWithFrame:self.view.bounds];
     _field.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _field.showsBackdrop = YES;
-    if (SGRPlayerBackground() == SGRPlayerBackgroundBlack) _field.solidBlack = YES;
+    if (SGRPlayerBackground() >= SGRPlayerBackgroundBlack) SGRPlayerFieldSetBackground(_field, SGRPlayerBackground());
     else _field.fluid = YES;
     NSString *identity = nil;
     UIImage *art = SGRNowPlayingArtwork(NULL, &identity);
