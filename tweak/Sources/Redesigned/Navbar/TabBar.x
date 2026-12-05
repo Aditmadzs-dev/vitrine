@@ -134,7 +134,12 @@ static NSString *appleGlyphOf(UIView *live, id icon) {
     return found;
 }
 
+// Only for a tab of Spotify's own, whose item carries an identifier that starts "TabBar.Item." in every language:
+// a tab the user added keeps the icon picked for it, the same glyph or not.
 static NSArray<NSString *> *appleSymbols(UIView *live, id icon) {
+    UIView *item = live;
+    while (item && ![item.accessibilityIdentifier hasPrefix:@"TabBar.Item."]) item = item.superview;
+    if (!item) return nil;
     NSString *glyph = appleGlyphOf(live, icon);
     return glyph ? appleTable()[glyph] : nil;
 }
