@@ -193,9 +193,7 @@ static NSArray<NSString *> *backgroundNotes(void) {
         if (showcase.window && !showcase->_motion && SGRPlayerBackground() == SGRPlayerBackgroundAnimated) [showcase reloadBackgroundAnimated:YES];
     };
     void (^apply)(void) = ^{
-        self->_field.flows = kind == SGRPlayerBackgroundColours;
-        self->_field.fluid = kind >= SGRPlayerBackgroundFluid && kind != SGRPlayerBackgroundBlack;
-        self->_field.solidBlack = kind == SGRPlayerBackgroundBlack;
+        SGRPlayerFieldSetBackground(self->_field, kind);
         [self->_motion removeFromSuperview];
         self->_motion = kind == SGRPlayerBackgroundAnimated ? SGRPlayerMotionPreview(arrived) : nil;
         if (self->_motion) [self insertSubview:self->_motion aboveSubview:self->_field];

@@ -93,15 +93,14 @@ static void showArtwork(SGRArtworkField *field, BOOL animated) {
 
 // Fluid, Animated and the Visualizer are all the Fluid field. Black is set last: leaving it reads the artwork again
 // for the flags set before it.
-static void applyBackground(SGRArtworkField *field) {
-    SGRPlayerBackgroundKind background = SGRPlayerBackground();
+void SGRPlayerFieldSetBackground(SGRArtworkField *field, SGRPlayerBackgroundKind background) {
     field.flows = background == SGRPlayerBackgroundColours;
     field.fluid = background >= SGRPlayerBackgroundFluid && background != SGRPlayerBackgroundBlack;
     field.solidBlack = background == SGRPlayerBackgroundBlack;
 }
 
 void SGRPlayerFieldApplyBackground(void) {
-    if (sg_field) applyBackground(sg_field);
+    SGRPlayerFieldSetBackground(sg_field, SGRPlayerBackground());
     SGRPlayerHoldField();
 }
 
@@ -110,7 +109,7 @@ static SGRArtworkField *fieldIn(UIView *plane) {
     if (field) return field;
     field = [[SGRArtworkField alloc] initWithFrame:plane.bounds];
     field.showsBackdrop = YES;
-    applyBackground(field);
+    SGRPlayerFieldSetBackground(field, SGRPlayerBackground());
     field.motionHeld = fieldHeld();
     field.bleed = kBleed;
     objc_setAssociatedObject(plane, &kFieldKey, field, OBJC_ASSOCIATION_RETAIN_NONATOMIC);

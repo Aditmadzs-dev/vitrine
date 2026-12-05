@@ -62,6 +62,8 @@ SGRArtworkField *SGRPlayerField(void);
 void SGRPlayerHoldField(void);
 // Sets the field up again for the background chosen, after the ⋯ menu switched it (PlayerField.x).
 void SGRPlayerFieldApplyBackground(void);
+// Sets a field up as `background`: Colors flows, the last three kinds before Black are the Fluid field, Black is plain.
+void SGRPlayerFieldSetBackground(SGRArtworkField *field, SGRPlayerBackgroundKind background);
 
 #pragma mark - the cover (PlayerArtwork.x)
 

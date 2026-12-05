@@ -189,6 +189,8 @@ const NSTimeInterval SGRFieldHoldLimit = 1.0;
     _generation++;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
+    // A color still fading in would show over the black.
+    if (black) [_solid removeAnimationForKey:@"backgroundColor"];
     _solid.backgroundColor = black ? UIColor.blackColor.CGColor : _color.CGColor;
     _black.hidden = black || _fluid || _flows;
     if (black) _backdrop.hidden = YES;

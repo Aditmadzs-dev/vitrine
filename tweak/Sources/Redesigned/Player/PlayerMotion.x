@@ -734,8 +734,9 @@ void SGPlayerMenuSetAnimatedArtwork(BOOL on) {
     // The playing track is let go, and looked up again when switched on.
     clear(YES);
     [sg_follower restart];
-    // From the Visualizer, whose hills go.
+    // From the Visualizer, whose hills go, and from Black, whose field is Fluid again.
     SGRPlayerVisualiserUpdate();
+    SGRPlayerFieldApplyBackground();
 }
 
 %group SGRVideoSurfaces
