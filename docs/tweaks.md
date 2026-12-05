@@ -1137,7 +1137,10 @@ bar (off, the bar is Spotify's own tabs in Spotify's order, the list kept); two 
 Icons and names or Icons only (the glass bar's names hidden, applying straight away); the tabs, each with a
 check circle that shows or hides it, its glyph (TabBar.x draws Spotify's own off their items on the bar) and
 the drag handle, a tap on a tab of the mod's own opening the Add a Tab sheet as Edit Tab, with Save and Remove
-Tab; Add a tab and Use Spotify's tabs; and Split tabs. Spotify's own tabs keep their names and icons. Checked
+Tab; Add a tab and Use Spotify's tabs; and Split tabs. Spotify's own tabs keep their names and icons.
+Apple-style icons (`spotifyglass.redesign.tabbar.appleIcons`, off until switched on, the glass bar on iOS 26 only) draws the Encore glyphs of Home, Search,
+Your Library, Create and Premium as SF Symbols through the path the mod's own symbol tabs use (`appleSymbols` in TabBar.x, with the filled
+symbol for the selected Home and Your Library); a glyph not in that table, and a tab you gave a symbol, stays as it is. Checked
 in the simulator against harness/addtab/ (`navbar`, `icons`, `off`, `hide`, `edit`, `remove`, `links`).
 
 ## Adding a feature

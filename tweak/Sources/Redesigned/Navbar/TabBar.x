@@ -23,7 +23,7 @@
 
 static char kBarKey, kApartBarKey, kHostKey, kFadeKey;
 // On a UITabBarItem: the names of the Encore icons its image and selectedImage were drawn from (see fillBar).
-static char kGlyphNamesKey;
+static char kGlyphNamesKey, kAppleIconsKey;
 static __weak UIView *sg_stockBar;
 // The glass row in the window as the now playing card was last told of it (syncBar), CGRectNull for none.
 static CGRect sg_glassRow = {{INFINITY, INFINITY}, {0, 0}};
@@ -85,6 +85,31 @@ static UIImage *symbolGlyph(NSString *name) {
     return image;
 }
 
+// Apple-style icons: the SF Symbols that stand in for Spotify's Encore glyphs, by glyph name without its Active
+// variant's suffix. The second name is the selected tab's filled symbol, where the symbol has one. A glyph that is
+// not here stays Spotify's.
+static NSArray<NSString *> *appleSymbols(id icon) {
+    static NSDictionary<NSString *, NSArray<NSString *> *> *table;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        table = @{
+            @"home": @[@"house", @"house.fill"],
+            @"search": @[@"magnifyingglass"],
+            @"collection": @[@"square.stack", @"square.stack.fill"],
+            @"plus": @[@"plus"],
+            @"spotifyLogo": @[@"crown"],
+        };
+    });
+    NSString *name = iconName(icon);
+    if ([name hasSuffix:@"Active"]) name = [name substringToIndex:name.length - 6];
+    return name ? table[name] : nil;
+}
+
+// Off on the capsule bar, whose glyphs TabBarLegacy.x learns from Spotify's live icon views.
+static BOOL appleIconsOn(void) {
+    return !SGRLegacyTabBarOn() && SGHidden(SGRKeyTabBarAppleIcons);
+}
+
 // One glyph of a tab: `icon` drawn at the size of `live`, Spotify's icon view it came from. The caller picks the
 // icon, outline or filled, so the cache key names the glyph actually drawn and an outline drawing can never be
 // filed under a filled icon's name or the other way round. isActive only picks the view's colors, white either
@@ -92,9 +117,15 @@ static UIImage *symbolGlyph(NSString *name) {
 // and paint, and UITabBar swaps image and selectedImage itself.
 static UIImage *drawGlyph(UIView *live, id icon, BOOL active) {
     if (!live) return nil;
-    NSString *symbol = SGTabIconSymbolName(live);
+    NSString *symbol = SGTabIconSymbolName(live), *activeSymbol = symbol;
     if (symbol.length) {
-        NSString *activeSymbol = active && ![symbol hasSuffix:@".fill"] ? [symbol stringByAppendingString:@".fill"] : symbol;
+        if (active && ![symbol hasSuffix:@".fill"]) activeSymbol = [symbol stringByAppendingString:@".fill"];
+    } else if (appleIconsOn()) {
+        NSArray<NSString *> *pair = appleSymbols(icon);
+        symbol = pair.firstObject;
+        activeSymbol = active ? pair.lastObject : symbol;
+    }
+    if (symbol.length) {
         UIImage *glyph = symbolGlyph(activeSymbol) ?: symbolGlyph(symbol);
         if (glyph) return glyph;
     }
@@ -367,7 +398,7 @@ static BOOL fillBar(SGRSystemTabBar *bar, NSArray<UIView *> *sources, BOOL hideL
         SGLogLong(@"navbar", out);
     }
 
-    BOOL missing = NO;
+    BOOL missing = NO, apple = appleIconsOn();
     for (NSUInteger i = 0; i < sources.count; i++) {
         UITabBarItem *item = bar.items[i];
         // A tab's filled glyph is not an isActive state of its icon view: Spotify gives the selected tab's view the
@@ -381,7 +412,9 @@ static BOOL fillBar(SGRSystemTabBar *bar, NSArray<UIView *> *sources, BOOL hideL
         UIView *live = iconIn(sources[i]);
         id icon = live ? encoreIconOf(live) : nil;
         NSString *name = iconName(icon);
-        if (!item.image || !item.selectedImage || (name && ![objc_getAssociatedObject(item, &kGlyphNamesKey) containsObject:name])) {
+        if (!item.image || !item.selectedImage || (name && ![objc_getAssociatedObject(item, &kGlyphNamesKey) containsObject:name]) ||
+            [objc_getAssociatedObject(item, &kAppleIconsKey) boolValue] != apple) {
+            objc_setAssociatedObject(item, &kAppleIconsKey, @(apple), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             id lit = activeVariantOf(icon);
             setGlyphs(item, drawGlyph(live, icon, NO), drawGlyph(live, lit ?: icon, YES));
             NSString *litName = iconName(lit);
