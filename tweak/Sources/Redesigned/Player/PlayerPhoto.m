@@ -7,6 +7,7 @@
 #import "Core/SGCore.h"
 #import "Core/SGGlass.h"
 #import "Settings/SGPageStyle.h"
+#import "Redesigned/Kit/SGRKit.h"
 #import "Player.h"
 
 static const CGFloat kLongSide = 2048;   // enough for a full-screen background, and a small file to decode
@@ -46,6 +47,9 @@ static void store(UIImage *picked) {
     }
     sg_loaded = YES;
     sg_photo = [scaled imageByPreparingForDisplay];
+    // The player shows the new picture at once when its field is already the plain one of Black and Photo.
+    SGRArtworkField *field = SGRPlayerField();
+    if (field.solidBlack && SGRPlayerBackground() == SGRPlayerBackgroundPhoto) field.photo = sg_photo;
 }
 
 @interface SGRPhotoPicker : NSObject <PHPickerViewControllerDelegate>

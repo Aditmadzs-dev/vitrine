@@ -216,10 +216,10 @@ const NSTimeInterval SGRFieldHoldLimit = 1.0;
         _photoLayer.actions = noActions();
         _photoLayer.contentsGravity = kCAGravityResizeAspectFill;
         _photoLayer.masksToBounds = YES;
-        // 35 % black, so white text keeps its contrast over a bright picture.
+        // 50 % black: white text over a pure white picture then has 4:1, above the 3:1 of large and bold text.
         CALayer *veil = [CALayer layer];
         veil.actions = noActions();
-        veil.backgroundColor = [UIColor colorWithWhite:0 alpha:0.35].CGColor;
+        veil.backgroundColor = [UIColor colorWithWhite:0 alpha:0.5].CGColor;
         [_photoLayer addSublayer:veil];
         [self.layer insertSublayer:_photoLayer above:_solid];
     }
