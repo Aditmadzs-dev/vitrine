@@ -9,6 +9,8 @@
 //                             three, named for what it switches to
 //     Lyrics Source           a song's lyrics from another source than the one the order chose (issue #67), in a
 //                             popover from the ⋯ that asks every source and lists each as it answers
+//     Lyrics timing           this song's lyrics earlier or later than the Lyrics page's Delay has them, in steps
+//                             of 0.1 and 0.5 s that leave the menu open, shown only for a song with timed lyrics
 //
 // The item says under its name what is not as Spotify plays it, so the menu reads as a settings summary.
 #import "Core/SGCore.h"
@@ -261,6 +263,37 @@ static UIAction *lyricsSourceItem(void) {
     return open;
 }
 
+static NSString *offsetText(NSInteger ms) {
+    return ms ? [NSString stringWithFormat:@"%+.1f s", ms / 1000.0] : @"No offset";
+}
+
+static UIMenu *lyricsTimingItem(void) {
+    NSString *track = SGKaraokePlayingTrack();
+    if (!SGLyricsEnabled() || !track.length || [sheetKind() isEqualToString:@"episode"]) return nil;
+    if (SGKaraokeLinesTiming(SGKaraokeLinesForTrack(track)) == SGKaraokeTimingNone) return nil;
+    NSMutableArray<UIAction *> *actions = [NSMutableArray array];
+    for (NSNumber *step in @[@-100, @100, @-500, @500]) {
+        NSInteger ms = step.integerValue;
+        NSString *title = [NSString stringWithFormat:@"%@ %.1f s", ms < 0 ? @"Earlier" : @"Later", labs(ms) / 1000.0];
+        UIAction *action = [UIAction actionWithTitle:title image:symbol(ms < 0 ? @"backward" : @"forward") identifier:nil
+                                             handler:^(__unused UIAction *selected) {
+            NSString *playing = SGKaraokePlayingTrack();
+            if (playing) SGLyricsSetTrackOffsetMs(playing, SGLyricsTrackOffsetMs(playing) + ms);
+        }];
+        action.attributes = UIMenuElementAttributesKeepsMenuPresented;
+        [actions addObject:action];
+    }
+    UIAction *reset = [UIAction actionWithTitle:@"Reset" image:symbol(@"arrow.counterclockwise") identifier:nil handler:^(__unused UIAction *selected) {
+        NSString *playing = SGKaraokePlayingTrack();
+        if (playing) SGLyricsSetTrackOffsetMs(playing, 0);
+    }];
+    reset.attributes = SGLyricsTrackOffsetMs(track) ? 0 : UIMenuElementAttributesDisabled;
+    [actions addObject:reset];
+    UIMenu *menu = [UIMenu menuWithTitle:@"Lyrics timing" image:symbol(@"timer") identifier:nil options:0 children:actions];
+    menu.subtitle = offsetText(SGLyricsTrackOffsetMs(track));
+    return menu;
+}
+
 static NSArray<UIMenuElement *> *playerItems(void) {
     NSMutableArray<UIMenuElement *> *items = [NSMutableArray arrayWithObject:soundMenu()];
     if (SGPlayerMenuOffersAnimatedArtwork()) {
@@ -280,6 +313,8 @@ static NSArray<UIMenuElement *> *playerItems(void) {
     }
     UIAction *lyrics = lyricsSourceItem();
     if (lyrics) [items addObject:lyrics];
+    UIMenu *timing = lyricsTimingItem();
+    if (timing) [items addObject:timing];
     return items;
 }
 
