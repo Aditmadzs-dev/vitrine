@@ -283,13 +283,34 @@ static void dressEpisodeComments(UIView *cell) {
 %end
 
 // A header the list pins above its rows is a supplementary view, not a cell: a show's "Newest • All Episodes"
-// filter (Components.UI.SortAndFilterHeading, #000000) stayed a black band across the field. Cleared the same
-// way a cell is.
+// filter (Components.UI.SortAndFilterHeading, #000000) stayed a black band across the field. Pinned, it has rows
+// passing under it, so it cannot be cleared the way a cell is: its base paint takes the field's color instead. The
+// heading is painted but still 0 x 0 on the only layout pass this view gets, so the paint is found at any size, and
+// the cover's color arrives after that pass, so the headers on screen are painted again when a field's changes.
+static char kHeaderColorKey, kHeaderPaintedKey;
+static NSHashTable<UIView *> *sg_headers;
+
+static void paintHeader(UIView *header) {
+    if (!isPageCell(header)) return;
+    UIColor *color = SGRAlbumFieldColor(header);
+    if ([color isEqual:objc_getAssociatedObject(header, &kHeaderColorKey)]) return;
+    objc_setAssociatedObject(header, &kHeaderColorKey, color, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (!sg_headers) sg_headers = [NSHashTable weakObjectsHashTable];
+    [sg_headers addObject:header];
+    SGForEachView(header, ^(UIView *v) {
+        CGColorRef paint = v.layer.backgroundColor;
+        if (!paint || !(objc_getAssociatedObject(v, &kHeaderPaintedKey) || SGIsBaseSurface(paint))) return;
+        objc_setAssociatedObject(v, &kHeaderPaintedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        v.backgroundColor = color;
+    });
+}
+
 %hook _TtC12Element_List21SupplementaryItemView
 - (void)layoutSubviews {
     %orig;
-    UIView *view = (UIView *)self;
-    if (isPageCell(view)) SGRClearCellPaint(view);
+    // A new heading may have come with this pass.
+    objc_setAssociatedObject(self, &kHeaderColorKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    paintHeader((UIView *)self);
 }
 %end
 
@@ -321,6 +342,9 @@ void SGRAlbumClearNavigationBar(UIView *page) {
     });
     if (!SGRedesignedUI()) return;
     %init;
+    [NSNotificationCenter.defaultCenter addObserverForName:SGRFieldColorChangedNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+        for (UIView *header in sg_headers.allObjects) paintHeader(header);
+    }];
     if (SGBelowiOS26() && SGUseLegacyGlass()) {
         Class chip = SGRSwiftClass(@"EncoreConsumerMobile_BaseKit", @"NavChipView");
         SGRPassView(chip, ^(UIView *view) { dressEpisodeNavChip(view); });
