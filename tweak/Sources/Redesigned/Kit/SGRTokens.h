@@ -32,7 +32,7 @@ UIColor *SGRAccent(void);       // the accent color of Appearance, else Spotify'
 // The track that is playing, which Spotify writes in the accent, takes the page's own color instead: every label
 // under `row` in the accent is set to `field` made bright (SGRBrightTint). A gray field leaves the accent. Spotify
 // sets the color again whenever the row's state changes, so nothing is kept to put back. The play indicator beside
-// the title keeps the accent: Lottie animates its color, which no layer's own color reaches.
+// the title is drawn in the same color through a color matrix on its layer, kept until the field changes.
 void SGRTintPlayingRow(UIView *row, UIColor *field);
 UIColor *SGRNeutralField(void); // #121212, the field before a color arrives; SGRAmoled.x turns it black
 // Where glass cannot be (Reduce Transparency), the shape it would have had: white 16% over the field.

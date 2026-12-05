@@ -387,11 +387,12 @@ static char kInfoGlassKey, kInfoDimKey;
         [self addSubview:_roundPlay];
         _measuredWidth = -1;
         [self setNeedsLayout];
+        // Once here; after that the page says when the player's state changed.
+        [self playingStateChanged];
     }
     _info.action = action;
     _roundPlay.source = play;
     if (playColor) _roundPlay.glyphColor = playColor;
-    [self playingStateChanged];
     BOOL hide = play == nil;
     if (_roundPlay.hidden != hide) {
         _roundPlay.hidden = hide;

@@ -24,8 +24,10 @@
 // The row's own accessibility label still names the artists and says explicit; the picture is not an element.
 //
 // **The track number.** The Music app puts one at the leading edge of each row. Spotify's row has none, and its
-// element model is Swift, so the number is the row's place in its section of the list (the cell's index path):
-// the album's first track is item 0, the page's first cell. It is a label
+// element model is Swift, so the number is the row's place in its section of the list (the cell's index path),
+// counted from the last cell above it that is no track: the album's first track is item 0, and a disc's first
+// comes after its "Disc 2" heading. A track Spotify leaves out of the list (unavailable, and hidden) leaves no gap:
+// The Life Of Pablo listed 19 of its 20, numbered 1 to 19. It is a label
 // of the mod's on the row, in a column as wide as "88" in the title's size, right-aligned so that 1 and 2 digits
 // end at the same x, and the row's text (title, artists) is moved over by the column and a gap. The number
 // fills the row's height, so it is centred whichever of the two layouts above the title has. It is no
@@ -47,7 +49,7 @@ static const CGFloat kBadgeGap = 4;
 static const CGFloat kNumberGap = 12;
 
 static char kRowKey, kSubtitleKey, kLineKey, kTitleKey, kBadgeKey, kArtistKey, kChangeKey, kRowSizeKey;
-static char kNumberKey, kTextKey, kTitleViewKey;
+static char kNumberKey, kTextKey, kTitleViewKey, kBreaksKey, kHeadingKey;
 
 static void clearSurface(UIView *view) {
     UIColor *color = view.backgroundColor;
@@ -246,6 +248,49 @@ static UIView *titleViewByClass(UIView *row) {
     return found;
 }
 
+// The list's headings, by section: a two-disc album has a "Disc 1" and a "Disc 2" heading among its tracks, in the
+// same kind of cell and content as a track (The Wall: the headings are items 0 and 14, each a
+// Components.UI.SectionHeadingHome), and each disc counts from 1. A heading is known once its cell has been laid
+// out, which a list scrolled from its top has done before the tracks under it show. Kept on the list, since the
+// page has others.
+static NSMutableIndexSet *breaks(UICollectionView *list, NSInteger section, BOOL make) {
+    NSMutableDictionary<NSNumber *, NSMutableIndexSet *> *all = objc_getAssociatedObject(list, &kBreaksKey);
+    if (!all && make) {
+        all = [NSMutableDictionary dictionary];
+        objc_setAssociatedObject(list, &kBreaksKey, all, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (!all[@(section)] && make) all[@(section)] = [NSMutableIndexSet indexSet];
+    return all[@(section)];
+}
+
+static void relayoutOthers(UICollectionView *list, UICollectionViewCell *cell) {
+    for (UICollectionViewCell *other in list.visibleCells) {
+        if (other != cell) [other setNeedsLayout];
+    }
+}
+
+// For a cell of the track list that holds no track row.
+static void noteBreak(UICollectionViewCell *cell, BOOL again) {
+    if (!numbersOn() || !SGRFindByIdentifier(cell, @"Components.UI.SectionHeadingHome", &kHeadingKey)) return;
+    UICollectionView *list = (UICollectionView *)cell.superview;
+    NSIndexPath *path = [list isKindOfClass:UICollectionView.class] ? [list indexPathForCell:cell] : nil;
+    if (!path) {
+        // A cell laid out as the list hands it out is not in the list yet, and a heading is not laid out again
+        // ("Disc 2" came in unnoticed, and its first track was 15).
+        if (again) return;
+        __weak UICollectionViewCell *weak = cell;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (weak) noteBreak(weak, YES);
+        });
+        return;
+    }
+    NSMutableIndexSet *known = breaks(list, path.section, YES);
+    if ([known containsIndex:path.item]) return;
+    [known addIndex:path.item];
+    // The tracks under it that were numbered before it was known.
+    relayoutOthers(list, cell);
+}
+
 // Gives the row its number and makes room for it. Returns the room taken at the leading edge, 0 for none.
 //
 // Nothing of Spotify's layout is changed: a frame set inside its list row is put back by the row's next layout, and
@@ -280,19 +325,36 @@ static CGFloat applyNumber(UICollectionViewCell *cell, UIView *row, UIView *page
         number.isAccessibilityElement = NO;
         objc_setAssociatedObject(row, &kNumberKey, number, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    number.font = [UIFont monospacedDigitSystemFontOfSize:title.font.pointSize weight:UIFontWeightRegular];
+    // The font and the column it gives, made again only for another size of title.
+    static CGFloat madeFor, column;
+    static UIFont *font;
+    if (madeFor != title.font.pointSize) {
+        madeFor = title.font.pointSize;
+        font = [UIFont monospacedDigitSystemFontOfSize:madeFor weight:UIFontWeightRegular];
+        column = ceil([@"88" sizeWithAttributes:@{NSFontAttributeName: font}].width);
+    }
+    number.font = font;
     number.textColor = SGRSecondary();
-    number.text = @(path.item + 1).stringValue;
-    CGFloat column = ceil([@"88" sizeWithAttributes:@{NSFontAttributeName: number.font}].width);
+    UICollectionView *list = (UICollectionView *)cell.superview;
+    NSMutableIndexSet *known = breaks(list, path.section, NO);
+    // A track where the list had a heading before it changed.
+    if ([known containsIndex:path.item]) {
+        [known removeIndex:path.item];
+        relayoutOthers(list, cell);
+    }
+    NSUInteger heading = [known indexLessThanIndex:path.item];
+    NSString *digits = @(heading == NSNotFound ? path.item + 1 : path.item - heading).stringValue;
+    if (![number.text isEqualToString:digits]) number.text = digits;
     CGFloat inset = column + kNumberGap;
     BOOL rtl = row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
     number.textAlignment = rtl ? NSTextAlignmentLeft : NSTextAlignmentRight;
 
-    // Where Spotify laid the text, read with the transform off.
-    text.transform = CGAffineTransformIdentity;
-    CGRect place = [row convertRect:text.bounds fromView:text];
-    text.transform = CGAffineTransformMakeTranslation(rtl ? -inset : inset, 0);
-    number.frame = CGRectMake(rtl ? CGRectGetMaxX(place) - column : place.origin.x, 0, column, row.bounds.size.height);
+    // Where Spotify laid the text: where it is now, less what this moved it by.
+    CGRect place = CGRectOffset([row convertRect:text.bounds fromView:text], -text.transform.tx, 0);
+    CGFloat shift = rtl ? -inset : inset;
+    if (text.transform.tx != shift) text.transform = CGAffineTransformMakeTranslation(shift, 0);
+    CGRect frame = CGRectMake(rtl ? CGRectGetMaxX(place) - column : place.origin.x, 0, column, row.bounds.size.height);
+    if (!CGRectEqualToRect(number.frame, frame)) number.frame = frame;
     if (number.superview != row) [row addSubview:number];
 
     CAGradientLayer *mask = (CAGradientLayer *)text.layer.mask;
@@ -302,6 +364,7 @@ static CGFloat applyNumber(UICollectionViewCell *cell, UIView *row, UIView *page
         text.layer.mask = mask;
     }
     CGFloat width = text.bounds.size.width, cut = (width - inset) / width, fade = kNumberGap / width;
+    if (CGRectEqualToRect(mask.frame, text.bounds) && mask.startPoint.x == (rtl ? 1 : 0)) return inset;
     [CATransaction begin];
     [CATransaction setDisableActions:YES];
     mask.frame = text.bounds;
@@ -317,7 +380,10 @@ static CGFloat applyNumber(UICollectionViewCell *cell, UIView *row, UIView *page
 static void applyRow(UIView *cell, UIView *page) {
     clearSurface(cell);
     UIView *row = SGRFindByIdentifier(cell, @"Components.UI.RetrievalRow*", &kRowKey);
-    if (!row) return;
+    if (!row) {
+        noteBreak((UICollectionViewCell *)cell, NO);
+        return;
+    }
     // The row, and every box the element framework wraps it in on the way back up to the cell.
     for (UIView *v = row; v; v = v.superview) {
         clearSurface(v);

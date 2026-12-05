@@ -704,8 +704,10 @@ Redesigned:
                   controls -- play and shuffle float over the album page outside its header, so they are concealed
                   there and the row carries the Kit's stand-ins, which draw their glyph and fire them. Each track's number
                   stands at its leading edge in a column as wide as "88" (the row's place in its section, the cell's index
-                  path, as Spotify's element model is Swift; a switch on the Albums page), its row's text and hairline
-                  after it. A track's artist line
+                  path, as Spotify's element model is Swift, counted from the last "Disc N" heading above it; a track Spotify
+                  does not list leaves no gap; a switch on the Albums page), its row's text and hairline
+                  after it. The playing row's title and play indicator take the cover's colour in place of the
+                  accent (SGRTintPlayingRow, the playlist page's rows too). A track's artist line
                   goes where it only repeats the album's artist (with the guests the title names after "feat." and the
                   like), its explicit badge drawn after the title instead (AlbumCredits.m decides, checked on the Mac
                   by harness/album-credits/; a switch on the Albums page). Under the tracks
@@ -716,7 +718,7 @@ Redesigned:
                   paints over it is taken off. Laid out on the Mac against harness/album/
     Artist/       the artist page on the same field and header (Artist.h lists its files), whose one row is a glass "i"
                   that opens About (Spotify's own spotify:artist:<id>:about link), a round white Play drawn play or
-                  pause by the player's context (the artist's URI), and Follow, no shuffle; its Music / Video / Merch
+                  pause by the player's context (one that ends in the artist's id), and Follow, no shuffle; its Music / Video / Merch
                   strip gone so the Music list is the page, and off that list its videos (on until switched off) and,
                   off until switched on, the Artist pick, the Release Countdown and About
                   (spotifyglass.redesign.artist.hide.pick, .countdown, .about). Each is told apart by the identifier

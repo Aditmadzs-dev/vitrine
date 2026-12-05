@@ -488,7 +488,8 @@ static NSString *metadataText(UIView *metadata) {
     }];
     NSMutableArray<NSString *> *parts = [NSMutableArray array];
     // The release date, the cell after the kind and its bullet, as its year: Spotify gives it already formatted.
-    NSRegularExpression *year = [NSRegularExpression regularExpressionWithPattern:@"(?<!\\d)\\d{4}(?!\\d)" options:0 error:nil];
+    static NSRegularExpression *year;
+    if (!year) year = [NSRegularExpression regularExpressionWithPattern:@"(?<!\\d)\\d{4}(?!\\d)" options:0 error:nil];
     for (UILabel *label in labels) {
         NSString *text = trimmed(label.text);
         NSTextCheckingResult *found = parts.count ? [year firstMatchInString:text options:0 range:NSMakeRange(0, text.length)] : nil;
