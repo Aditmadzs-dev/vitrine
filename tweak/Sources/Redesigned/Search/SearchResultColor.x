@@ -131,6 +131,9 @@ SGModRow *SGRSearchResultColorRow(void) {
         return;
     }
     SGRPassView(list, ^(UIView *view) {
-        if ([view.accessibilityIdentifier isEqualToString:kListIdentifier]) refresh((UICollectionView *)view, YES);
+        // The page a filter chip shows (FilterSERPViewController) has the same list with no identifier of its own;
+        // its page's view carries the name.
+        if ([view.accessibilityIdentifier isEqualToString:kListIdentifier] ||
+            [view.superview.accessibilityIdentifier isEqualToString:@"FilterSERPViewController"]) refresh((UICollectionView *)view, YES);
     });
 }
