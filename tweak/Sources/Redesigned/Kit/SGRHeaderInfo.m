@@ -68,6 +68,7 @@ UIImageView *SGRCreatorPicture(UIView *root) {
     __weak UIImageView *_pictureSource;
     UIImage *_titleImage;   // what the title's place is laid out for; the logo keeps its picture while it fades out
     SGRMirrorButton *_shuffle, *_trailing;
+    UIImage *_shuffleGlyph;   // _shuffle's fallback when the page gives none (leadingFallback)
     SGRPlayCapsule *_play;
     __weak UIView *_creatorLink;
     // contentHeightForWidth:'s last answer, for _measuredWidth; a negative width is none. Cleared when the text or
@@ -94,7 +95,7 @@ UIImageView *SGRCreatorPicture(UIView *root) {
     [self addSubview:_picture];
 
     _shuffle = [[SGRMirrorButton alloc] initWithFrame:CGRectZero];
-    _shuffle.fallbackGlyph = [UIImage systemImageNamed:@"shuffle"];
+    _shuffle.fallbackGlyph = _shuffleGlyph = [UIImage systemImageNamed:@"shuffle"];
     // White like the buttons beside it while off -- Spotify's off gray read as a disabled button next to the
     // white download (issue #65) -- and the accent while on, so its state still shows.
     _shuffle.glyphColor = SGRPrimary();
@@ -240,7 +241,9 @@ UIImageView *SGRCreatorPicture(UIView *root) {
 - (void)showShuffle:(UIView *)shuffle play:(UIView *)play trailing:(UIView *)trailing
    trailingFallback:(UIImage *)trailingFallback playColor:(UIColor *)playColor {
     _trailing.fallbackGlyph = trailingFallback;
-    if (self.leadingFallback && _shuffle.fallbackGlyph != self.leadingFallback) _shuffle.fallbackGlyph = self.leadingFallback;
+    // Back to the shuffle glyph when the page gives none: a header reused after a show must not keep its gear.
+    UIImage *leading = self.leadingFallback ?: _shuffleGlyph;
+    if (_shuffle.fallbackGlyph != leading) _shuffle.fallbackGlyph = leading;
     if (_trailing.readState != self.trailingState) {
         _trailing.readState = self.trailingState;
         _trailing.stateOffSymbol = self.trailingOffSymbol;
