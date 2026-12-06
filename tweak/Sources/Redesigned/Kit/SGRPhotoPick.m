@@ -227,13 +227,16 @@ static void showAlert(NSString *title, NSString *message) {
         @synchronized(SGRPhotoPicker.class) {
             stale = pick != newest[destination.path].unsignedIntegerValue;
             if (!stale) {
-                // A picture replaces a video of the same name, and a video the one before it.
-                removeClips(destination);
-                if (clip && rename(clip.fileSystemRepresentation, final.fileSystemRepresentation) != 0) failure = errno;
-                else if (rename(written.fileSystemRepresentation, destination.fileSystemRepresentation) != 0) {
-                    failure = errno;
-                    if (final) unlink(final.fileSystemRepresentation);
+                // A video replaces the one before it, and a picture, once it is in, a video of the same name.
+                if (clip) {
+                    removeClips(destination);
+                    if (rename(clip.fileSystemRepresentation, final.fileSystemRepresentation) != 0) failure = errno;
                 }
+                if (!failure && rename(written.fileSystemRepresentation, destination.fileSystemRepresentation) != 0) {
+                    failure = errno;
+                    if (clip) unlink(final.fileSystemRepresentation);
+                }
+                if (!failure && !clip) removeClips(destination);
             }
         }
         if (stale || failure) {
