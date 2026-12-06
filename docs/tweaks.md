@@ -705,12 +705,14 @@ Redesigned:
                   there and the row carries the Kit's stand-ins, which draw their glyph and fire them. A long press of the
                   cover offers Choose picture (the system photo picker, Kit/SGRPhotoPick.h, shared with the player's Photo
                   background), Choose video and, with one set, Remove picture or Remove video (VoiceOver offers the same as
-                  actions of the cover; a picture of more than 100 megapixels is refused before it is decoded, with a log
-                  line). The picture is kept as
+                  actions of the cover; a picture of more than 100 megapixels is refused before it is decoded, with an
+                  alert). The picture is kept as
                   Application Support/Vitrine/Covers/<album id>.jpg, its longest side at most 1280 px, the id read from the
                   page controller's spotify:album: URI (AlbumCover.m), and it replaces Spotify's cover in the hero and so
-                  gives the page field its color. A video is copied as it is (only .mov, .mp4 or .m4v; one of a minute or
-                  less, a longer one gets an alert) beside it as <album id>.<extension>, and the .jpg is its first frame.
+                  gives the page field its color. A video (one of a minute or less, any container AVFoundation reads; a
+                  longer one, or one that cannot be converted, gets an alert) is exported as an MP4 of at most 1920x1080,
+                  its audio kept, beside it as <album id>.mp4, and the .jpg is its first frame. Scaling and exporting run
+                  outside the lock that orders the picks, which covers only the file swap.
                   Picking one kind deletes the other kind's file. A page without an own cover costs one file check. The
                   video plays muted and looping where an animated cover would, under the same conditions and only with
                   the Albums page's Animated covers switch on; otherwise its first frame shows. Apple Music's animated cover is not fetched or played
