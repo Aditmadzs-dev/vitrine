@@ -27,14 +27,15 @@ BOOL SGRArtistHasLogo(NSString *artistID) {
 static NSString *const kWhiteKey = @"spotifyglass.redesign.artist.logo.white";
 
 BOOL SGRArtistLogoIsWhite(NSString *artistID) {
-    return [[NSUserDefaults.standardUserDefaults arrayForKey:kWhiteKey] containsObject:artistID];
+    return [SGArray(kWhiteKey) containsObject:artistID];
 }
 
 void SGRArtistSetLogoWhite(NSString *artistID, BOOL white) {
-    NSMutableArray *ids = [[NSUserDefaults.standardUserDefaults arrayForKey:kWhiteKey] mutableCopy] ?: [NSMutableArray array];
+    NSMutableArray *ids = [SGArray(kWhiteKey) mutableCopy] ?: [NSMutableArray array];
     [ids removeObject:artistID];
     if (white) [ids addObject:artistID];
     [NSUserDefaults.standardUserDefaults setObject:ids.count ? ids : nil forKey:kWhiteKey];
+    SGPrefsChanged();
 }
 
 // The logo's shape in white: its alpha kept, every color replaced.
@@ -54,7 +55,8 @@ void SGRArtistLoadLogo(NSString *artistID, void (^done)(UIImage *logo)) {
     BOOL white = SGRArtistLogoIsWhite(artistID);
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
         UIImage *logo = [UIImage imageWithContentsOfFile:url.path];
-        logo = [white && logo ? whitened(logo) : logo imageByPreparingForDisplay];
+        // The white one is drawn just now, so it is decoded already.
+        logo = white && logo ? whitened(logo) : [logo imageByPreparingForDisplay];
         dispatch_async(dispatch_get_main_queue(), ^{ done(logo); });
     });
 }
