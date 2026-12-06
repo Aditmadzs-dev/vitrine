@@ -78,8 +78,13 @@ static UIImage *coverIn(UIView *cell, void (^changed)(UIImageView *view)) {
     return found;
 }
 
-// `pass` is the list's own layout pass, which runs on every frame of a scroll: once item 0's cell has given its
-// cover, a pass with the same cell has nothing to look for. A picture that changes in that cell tells of it itself.
+// A row builds its content after the list's pass and its cover can land in an image view that did not exist at the
+// last look, so a cell that gave no cover is looked at again a few times, further apart each time, then left alone.
+static const NSInteger kLooksAgain = 4;
+
+// `pass` is the list's own layout pass, which runs on every frame of a scroll: once item 0's cell has been looked at,
+// whether it gave the cover shown or none, a pass with the same cell has nothing to look for. A picture that changes
+// in that cell tells of it itself, and the looks again below catch one that lands in a new image view.
 static void refresh(UICollectionView *list, BOOL pass) {
     UIImage *shown = objc_getAssociatedObject(list, &kShownKey);
     UICollectionViewCell *cell = [list cellForItemAtIndexPath:[NSIndexPath indexPathForItem:0 inSection:0]];
@@ -91,20 +96,28 @@ static void refresh(UICollectionView *list, BOOL pass) {
         }
         return;
     }
-    if (pass && shown && objc_getAssociatedObject(cell, &kCellKey) == shown) return;
+    id gave = objc_getAssociatedObject(cell, &kCellKey);
+    if (pass && gave && (gave == NSNull.null || gave == shown)) return;
     __weak UICollectionView *weakList = list;
+    __weak UICollectionViewCell *weakCell = cell;
     UIImage *image = coverIn(cell, ^(UIImageView *view) {
         UICollectionView *strongList = weakList;
+        UICollectionViewCell *strongCell = weakCell;
+        // A picture set in the cell is new content (a new query in a reused cell): it gets its looks again.
+        if (strongCell) objc_setAssociatedObject(strongCell, &kRetryKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         if (strongList) refresh(strongList, NO);
     });
-    // On the cell, the cover it gave: a cell reused for another row and back no longer matches what is shown.
-    objc_setAssociatedObject(cell, &kCellKey, image, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    if (!image && !objc_getAssociatedObject(cell, &kRetryKey)) {
-        // The row builds its content after the list's pass and no pass follows: one look again for each cell and
-        // never a second, so a top result with no cover does not keep a timer going. A cover that lands later
-        // tells of it through its image view.
-        objc_setAssociatedObject(cell, &kRetryKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    // On the cell, the cover it gave or NSNull for none: a cell reused for another row and back no longer matches
+    // what is shown.
+    objc_setAssociatedObject(cell, &kCellKey, image ?: NSNull.null, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    NSInteger looks = [objc_getAssociatedObject(cell, &kRetryKey) integerValue];
+    if (image) {
+        objc_setAssociatedObject(cell, &kRetryKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    } else if (looks < kLooksAgain) {
+        // 0.3, 0.6, 1.2 and 2.4 s, then no more: a top result with no cover does not keep a timer going.
+        objc_setAssociatedObject(cell, &kRetryKey, @(looks + 1), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * (1 << looks) * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
             UICollectionView *strongList = weakList;
             if (strongList) refresh(strongList, NO);
         });
