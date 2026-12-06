@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the spotifyglass tweak and injects it (plus FLEX) into a decrypted Spotify IPA.
 #
-#   scripts/pipeline.sh <decrypted.ipa> [-o out.ipa] [--no-flex] [--install] [--name N] [--icon P.png] [--keep-watch]
+#   scripts/pipeline.sh <decrypted.ipa> [-o out.ipa] [--no-flex] [--install] [--name N] [--icon P.png] [--keep-watch] [--pixie]
 #   (or: make build / make install)
 #
 # --keep-watch keeps Spotify's Apple Watch app, untested. Only its arm64 build is decrypted in an IPA dumped on an
@@ -33,7 +33,7 @@ FLEX_DEB="$ROOT/vendor/com.hopeless.autoflex_0.0.1_iphoneos-arm.deb"
 BUNDLE_ID="${BUNDLE_ID:-}"
 mkdir -p "$ROOT/out"
 
-IN="" OUT="" WITH_FLEX=1 INSTALL=0 NAME="" ICON="" KEEP_WATCH=""
+IN="" OUT="" WITH_FLEX=1 INSTALL=0 NAME="" ICON="" KEEP_WATCH="" PIXIE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     -o) OUT="$2"; shift 2 ;;
@@ -41,6 +41,7 @@ while [ $# -gt 0 ]; do
     --icon) ICON="$2"; shift 2 ;;
     --no-flex) WITH_FLEX=0; shift ;;
     --install) INSTALL=1; shift ;;
+    --pixie) PIXIE=1; shift ;;
     --keep-watch) KEEP_WATCH=1; shift ;;
     -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
     *) IN="$1"; shift ;;
@@ -75,6 +76,9 @@ MOD_VERSION="$(cat "$ROOT/version.txt" 2>/dev/null || true)"
 : "${MOD_VERSION:=0.0.0}"
 OUT="${OUT:-$ROOT/out/vitrine-$MOD_VERSION.ipa}"
 echo "==> Vitrine $MOD_VERSION on Spotify $SPOTIFY_VERSION -> $OUT"
+if [ "$PIXIE" = 1 ]; then
+  python3 "$ROOT/vendor/vitrine-pixie/NativeDownloads/tools/select_target.py" "$IN" >/dev/null
+fi
 
 # The flag table is generated rather than committed, so it always matches the IPA being built: again whenever
 # the Spotify it was read from (its first line) is not this one.
@@ -212,6 +216,13 @@ if [ -n "${EXT_DIR:-}" ]; then
   "$ROOT/scripts/merge-appintents.py" "$OUT" "$APP_DIR" "$EXT_DIR/app/Metadata.appintents"
 fi
 
+if [ "$PIXIE" = 1 ]; then
+  echo "==> applying Pixie to Spotify $SPOTIFY_VERSION"
+  PIXIE_OUT="$(mktemp "${OUT}.pixie.XXXXXXXX")"
+  rm -f "$PIXIE_OUT"
+  python3 "$ROOT/vendor/vitrine-pixie/NativeDownloads/tools/select_target.py" "$OUT" --output "$PIXIE_OUT"
+  mv -f "$PIXIE_OUT" "$OUT"
+fi
 echo "==> done: $OUT"
 [ "$INSTALL" = 1 ] && exec "$ROOT/scripts/install.sh" "$OUT"
 exit 0
