@@ -71,12 +71,19 @@ static NSString *trimmed(NSString *text) {
 static char kLogoNameKey, kLogoTokenKey;
 
 // The artist's own logo (ArtistLogo.m) in place of the name, else Apple Music's logo for the artist, where Apple Music
-// has one. Asked once per name and artist id (a pick or a removal clears the memory); the catalog remembers Apple's
+// has one. Asked once per name (a pick or a removal clears the memory); the catalog remembers Apple's
 // answer for the launch. Of the answers that come back only the newest is shown.
-static void showLogo(SGRHeaderInfo *info, NSString *name, NSString *artistID) {
-    NSString *asked = [NSString stringWithFormat:@"%@\n%@", name, artistID ?: @""];
-    if (!name.length || !SGEnabled(SGRKeyArtistLogo) || [objc_getAssociatedObject(info, &kLogoNameKey) isEqualToString:asked]) return;
-    objc_setAssociatedObject(info, &kLogoNameKey, asked, OBJC_ASSOCIATION_COPY_NONATOMIC);
+static NSString *artistIDOf(UIView *header);
+
+static void showLogo(SGRHeaderInfo *info, NSString *name, UIView *header) {
+    NSString *asked = objc_getAssociatedObject(info, &kLogoNameKey);
+    if (!name.length || !SGEnabled(SGRKeyArtistLogo) || [asked isEqualToString:name]) return;
+    // After the check above: this runs at every layout of the header, and the id is a walk of the page. A page whose
+    // id is not known yet is remembered apart, and asked again only once the id is there.
+    NSString *artistID = artistIDOf(header);
+    NSString *unsure = [name stringByAppendingString:@"\n"];
+    if (!artistID && [asked isEqualToString:unsure]) return;
+    objc_setAssociatedObject(info, &kLogoNameKey, artistID ? name : unsure, OBJC_ASSOCIATION_COPY_NONATOMIC);
     id token = [NSObject new];
     objc_setAssociatedObject(info, &kLogoTokenKey, token, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     __weak SGRHeaderInfo *weakInfo = info;
@@ -388,7 +395,7 @@ static void applyHeader(UIView *header, BOOL full) {
 
 // What the header shows besides its text: the logo, the buttons, More, and the watch on the buttons' row.
 static void applyContent(UIView *header, UIView *container, SGRHeaderInfo *info, NSString *name, UIView *listeners, UIColor *fieldColor) {
-    showLogo(info, name, artistIDOf(header));
+    showLogo(info, name, header);
 
     UIView *shuffle = SGRFindByIdentifier(header, @"Components.UI.ShuffleButton", &kShuffleKey);
     UIView *play = SGRFindByIdentifier(header, @"header-play-button", &kPlayKey);

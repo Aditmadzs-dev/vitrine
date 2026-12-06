@@ -38,8 +38,8 @@ static BOOL save(NSData *data, NSURL *url) {
     return NO;
 }
 
-// Off the main thread. Nil when the picture could not be read or written. A picture replaces a video of the same name.
-static UIImage *store(NSURL *picked, NSURL *url, CGFloat longSide, NSData *(^encode)(UIImage *)) {
+// Off the main thread. The picture upright, its longest side `longSide` at most; nil when it could not be read.
+static UIImage *scaledPicture(NSURL *picked, CGFloat longSide) {
     CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)picked, NULL);
     if (!source) return nil;
     NSDictionary *options = @{
@@ -52,8 +52,6 @@ static UIImage *store(NSURL *picked, NSURL *url, CGFloat longSide, NSData *(^enc
     if (!scaled) return nil;
     UIImage *image = [UIImage imageWithCGImage:scaled];
     CGImageRelease(scaled);
-    if (!save(encode ? encode(image) : UIImageJPEGRepresentation(image, 0.85), url)) return nil;
-    removeClips(url);
     return image;
 }
 
@@ -144,12 +142,16 @@ static void showTooLong(void) {
     @synchronized(SGRPhotoPicker.class) { pick = ++newest; }
     // The file is there only inside the handler, which runs off the main thread.
     [provider loadFileRepresentationForTypeIdentifier:(video ? UTTypeMovie : UTTypeImage).identifier completionHandler:^(NSURL *file, NSError *error) {
-        UIImage *image = nil;
+        // A picture is scaled and encoded before the lock: an encoder can take a second, and the main thread takes the lock too.
+        UIImage *image = video || !file ? nil : scaledPicture(file, longSide);
+        NSData *data = !image ? nil : encode ? encode(image) : UIImageJPEGRepresentation(image, 0.85);
         NSURL *clip = nil;
         BOOL stale, tooLong = NO;
         @synchronized(SGRPhotoPicker.class) {
             stale = pick != newest;
-            if (!stale && file) image = video ? storeClip(file, destination, longSide, &clip, &tooLong) : store(file, destination, longSide, encode);
+            if (!stale && video && file) image = storeClip(file, destination, longSide, &clip, &tooLong);
+            // A picture replaces a video of the same name.
+            else if (!stale && image) { if (save(data, destination)) removeClips(destination); else image = nil; }
         }
         if (stale) return;
         if (!image && !tooLong) SGLog(@"redesign: photo not read: %@", error.localizedDescription);
@@ -193,15 +195,23 @@ void SGRPickVideo(NSURL *destination, CGFloat longSide, void (^done)(UIImage *st
     present(destination, longSide, YES, nil, done);
 }
 
+// A removal drops a pick that has not been written yet, so a late write cannot bring the picture back.
+static void removeLocked(NSURL *still) {
+    NSError *failure = nil;
+    if (![NSFileManager.defaultManager removeItemAtURL:still error:&failure]) SGLog(@"redesign: photo not removed: %@", failure.localizedDescription);
+    removeClips(still);
+}
+
 // Off the main thread, in the order of the picks' writes.
 void SGRRemovePhoto(NSURL *still) {
+    @synchronized(SGRPhotoPicker.class) { newest++; }
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        @synchronized(SGRPhotoPicker.class) {
-            NSError *failure = nil;
-            if (![NSFileManager.defaultManager removeItemAtURL:still error:&failure]) SGLog(@"redesign: photo not removed: %@", failure.localizedDescription);
-            removeClips(still);
-        }
+        @synchronized(SGRPhotoPicker.class) { removeLocked(still); }
     });
+}
+
+void SGRRemovePhotoNow(NSURL *still) {
+    @synchronized(SGRPhotoPicker.class) { newest++; removeLocked(still); }
 }
 
 NSString *SGRPlainID(NSString *identifier) {

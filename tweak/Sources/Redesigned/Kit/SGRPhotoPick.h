@@ -24,6 +24,8 @@ NSURL *SGRClipBeside(NSURL *still);
 
 // Deletes `still` and the video beside it, off the main thread, in order with the picks' writes.
 void SGRRemovePhoto(NSURL *still);
+// The same before it returns, for a caller that draws the page again at once.
+void SGRRemovePhotoNow(NSURL *still);
 
 // `identifier` when it can name a file: only Spotify's base-62 letters and digits, so nothing in a URI can leave
 // the folder. nil otherwise.

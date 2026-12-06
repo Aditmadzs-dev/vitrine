@@ -94,6 +94,5 @@ void SGRArtistPickLogo(NSString *artistID, void (^done)(void)) {
 }
 
 void SGRArtistRemoveLogo(NSString *artistID) {
-    NSError *failure = nil;
-    if (![NSFileManager.defaultManager removeItemAtURL:logoURL(artistID) error:&failure]) SGLog(@"redesign artist: logo not removed: %@", failure.localizedDescription);
+    SGRRemovePhotoNow(logoURL(artistID));
 }
