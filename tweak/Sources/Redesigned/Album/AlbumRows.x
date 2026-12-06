@@ -150,7 +150,8 @@ void SGRAlbumSetArtist(UIView *view, NSString *artist) {
     });
 }
 
-static void applyCredit(UIView *cell, UIView *row, UIView *page) {
+// `inset` is the room the track number took (applyNumber), which the row's text loses at its far end to a mask.
+static void applyCredit(UIView *cell, UIView *row, UIView *page, CGFloat inset) {
     NSString *album = objc_getAssociatedObject(page, &kArtistKey);
     if (!album) return;
     // The content's own pass first: a new row has no size in its text before it.
@@ -165,7 +166,9 @@ static void applyCredit(UIView *cell, UIView *row, UIView *page) {
     UIView *badge = SGRFindByIdentifier(row, @"Components.UI.ExplicitIcon", &kBadgeKey);
     if (badge && (badge.hidden || badge.alpha < 0.01 || CGRectIsEmpty(badge.bounds))) badge = nil;
     CGRect frame = title.frame;
-    CGFloat room = badge ? badge.bounds.size.width + kBadgeGap : 0;
+    // The drawn badge sits on the row, out of the text's mask: the title ends before the masked width as well, or a
+    // long title puts the badge where its text has faded out, or over ⋯.
+    CGFloat room = badge ? badge.bounds.size.width + kBadgeGap + inset : 0;
     if (frame.size.width - room < title.font.lineHeight) return;
     NSTextAlignment alignment = title.textAlignment;
     BOOL rtl = title.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
@@ -296,9 +299,10 @@ static void noteBreak(UICollectionViewCell *cell, BOOL again) {
 static CGFloat applyNumber(UICollectionViewCell *cell, UIView *row, UIView *page) {
     UILabel *title = nil;
     NSIndexPath *path = nil;
+    UICollectionView *list = (UICollectionView *)cell.superview;
     // A podcast's episode page is the same template, and has no artist line for the header to have read.
     if (numbersOn() && objc_getAssociatedObject(page, &kArtistKey)) {
-        path = [(UICollectionView *)cell.superview indexPathForCell:cell];
+        path = [list isKindOfClass:UICollectionView.class] ? [list indexPathForCell:cell] : nil;
         // The view found by class first where it is kept: a miss by identifier walks the row on every pass.
         UIView *kept = objc_getAssociatedObject(row, &kTitleViewKey);
         if (![kept isDescendantOfView:row]) kept = SGRFindByIdentifier(row, @"EncoreConsumerMobile.View.Granular.Title", &kTitleKey) ?: titleViewByClass(row);
@@ -334,7 +338,6 @@ static CGFloat applyNumber(UICollectionViewCell *cell, UIView *row, UIView *page
     }
     number.font = font;
     number.textColor = SGRSecondary();
-    UICollectionView *list = (UICollectionView *)cell.superview;
     NSMutableIndexSet *known = breaks(list, path.section, NO);
     // No headings is no set, and a message to nil answers 0, not NSNotFound.
     NSUInteger heading = known ? [known indexLessThanIndex:path.item] : NSNotFound;
@@ -394,8 +397,9 @@ static void applyRow(UIView *cell, UIView *page) {
 
     SGRTintPlayingRow(row, SGRAlbumFieldColor(cell));
     // Before the artist line, which measures the title in the room that is left.
-    applyHairline(row, applyNumber((UICollectionViewCell *)cell, row, page));
-    if (hidesCredits()) applyCredit(cell, row, page);
+    CGFloat inset = applyNumber((UICollectionViewCell *)cell, row, page);
+    applyHairline(row, inset);
+    if (hidesCredits()) applyCredit(cell, row, page, inset);
     NSValue *sized = objc_getAssociatedObject(row, &kRowSizeKey);
     if (!sized || !CGSizeEqualToSize(sized.CGSizeValue, row.bounds.size)) {
         objc_setAssociatedObject(row, &kRowSizeKey, [NSValue valueWithCGSize:row.bounds.size], OBJC_ASSOCIATION_RETAIN_NONATOMIC);

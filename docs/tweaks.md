@@ -717,7 +717,7 @@ Redesigned:
                   paints over it is taken off. Laid out on the Mac against harness/album/
     Artist/       the artist page on the same field and header (Artist.h lists its files), whose one row is a glass "i"
                   that opens About (Spotify's own spotify:artist:<id>:about link), a round white Play drawn play or
-                  pause by the player's context (one that ends in the artist's id), and Follow, no shuffle; its Music / Video / Merch
+                  pause by the player's context (the artist's own, or its popular tracks' list, which ends in artist_<id>; not its radio), and Follow, no shuffle; its Music / Video / Merch
                   strip gone so the Music list is the page, and off that list its videos (on until switched off) and,
                   off until switched on, the Artist pick, the Release Countdown and About
                   (spotifyglass.redesign.artist.hide.pick, .countdown, .about). Each is told apart by the identifier

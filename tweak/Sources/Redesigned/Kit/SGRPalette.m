@@ -377,9 +377,9 @@ static void tintIndicator(UIView *indicator, UIColor *tint) {
 }
 
 void SGRTintPlayingRow(UIView *row, UIColor *field) {
-    UIColor *tint = SGRBrightTint(field);
+    UIColor *tint = SGRBrightTint(field), *accent = SGRAccent(), *next = tint ?: accent;
     CGFloat ar, ag, ab, a;
-    [SGRAccent() getRed:&ar green:&ag blue:&ab alpha:&a];
+    [accent getRed:&ar green:&ag blue:&ab alpha:&a];
     SGForEachView(row, ^(UIView *v) {
         if ([v.accessibilityIdentifier isEqualToString:@"Components.UI.PlayIndicator"]) {
             tintIndicator(v, tint);
@@ -391,7 +391,6 @@ void SGRTintPlayingRow(UIView *row, UIColor *field) {
         // cover's while the row plays, and the title would keep the first.
         static char kGivenKey;
         UIColor *given = objc_getAssociatedObject(label, &kGivenKey);
-        UIColor *next = tint ?: SGRAccent();
         CGFloat c[4];
         BOOL own = given && [label.textColor isEqual:given];
         if (!own && !(tint && [label.textColor getRed:&c[0] green:&c[1] blue:&c[2] alpha:&c[3]] && nearRGB(c, ar, ag, ab))) return;

@@ -184,9 +184,11 @@ BOOL SGRArtistPlaying(UIView *page, NSString *moreIdentifier) {
     if (!state || !artist) return NO;
     NSString *context = SGURIString(state.contextURI);
     // The header's play starts the artist's popular tracks, a list named for the artist
-    // (spotify:list:popular-release-segments-main-roles:artist_<id> on 9.1.78), so the id is what is matched.
+    // (spotify:list:popular-release-segments-main-roles:artist_<id> on 9.1.78), or the artist itself. Not any context
+    // that ends in the id: the artist's radio does too, and a tap on Pause there would start the top tracks.
     NSString *artistID = [artist componentsSeparatedByString:@":"].lastObject;
-    BOOL playing = state.isPlaying && !state.isPaused && artistID.length && [context hasSuffix:artistID];
+    BOOL ours = [context isEqualToString:artist] || [context hasSuffix:[@"artist_" stringByAppendingString:artistID]];
+    BOOL playing = state.isPlaying && !state.isPaused && artistID.length && ours;
     static NSString *loggedContext;
     if (state.isPlaying && !state.isPaused && ![context isEqualToString:loggedContext]) {
         loggedContext = context;
