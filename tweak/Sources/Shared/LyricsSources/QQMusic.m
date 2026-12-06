@@ -2,7 +2,9 @@
 // Timed by the line: its own word timing (QRC) comes enciphered, so plain LRC is asked for and read
 // the way LRCLIB's is. Searched by title and artist, and a recording is only taken when its title
 // is the track's, one of its singers is the track's artist and its length is about the track's, so a
-// cover or a namesake by someone else is passed over.
+// cover or a namesake by someone else is passed over. Spotify names many Chinese artists in Latin letters
+// ("JJ Lin") where the catalog has 林俊杰: two names in different scripts cannot be compared, so the
+// title and the length decide alone (issue #264).
 #import "Core/SGCore.h"
 #import "LyricsSources.h"
 
@@ -20,7 +22,28 @@ NSString *SGLyricsMatchKey(NSString *text) {
         dropped = [building copy];
     });
     if (![text isKindOfClass:NSString.class]) return @"";
-    return [[text.lowercaseString componentsSeparatedByCharactersInSet:dropped] componentsJoinedByString:@""];
+    // Spotify writes a Taiwanese or Hong Kong title in traditional characters, these catalogs in simplified.
+    NSString *simplified = [text.lowercaseString stringByApplyingTransform:@"Hant-Hans" reverse:NO] ?: text.lowercaseString;
+    return [[simplified componentsSeparatedByCharactersInSet:dropped] componentsJoinedByString:@""];
+}
+
+// Whether the name is written with Latin letters only, or with none.
+static BOOL latin(NSString *key, BOOL only) {
+    static NSCharacterSet *letters;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ letters = [NSCharacterSet characterSetWithRange:NSMakeRange('a', 26)]; });
+    if (!only) return [key rangeOfCharacterFromSet:letters].location == NSNotFound;
+    NSMutableCharacterSet *others = [NSMutableCharacterSet letterCharacterSet];
+    [others formIntersectionWithCharacterSet:letters.invertedSet];
+    return [key rangeOfCharacterFromSet:others].location == NSNotFound;
+}
+
+BOOL SGLyricsOtherScript(NSString *credited, NSString *artist) {
+    NSString *name = SGLyricsMatchKey(credited), *lead = SGLyricsMatchKey(SGLyricsLeadArtist(artist));
+    if (!name.length || !lead.length) return NO;
+    // One way only: these catalogs name a Chinese artist in Chinese, so a Latin name there against a
+    // Chinese one from Spotify is somebody else.
+    return latin(lead, YES) && latin(name, NO);
 }
 
 NSString *SGLyricsLeadArtist(NSString *artist) {
@@ -30,7 +53,8 @@ NSString *SGLyricsLeadArtist(NSString *artist) {
 
 BOOL SGLyricsSameArtist(NSString *credited, NSString *artist) {
     NSString *name = SGLyricsMatchKey(credited), *lead = SGLyricsMatchKey(SGLyricsLeadArtist(artist));
-    return name.length && lead.length && ([name containsString:lead] || [lead containsString:name]);
+    if (!name.length || !lead.length) return NO;
+    return [name containsString:lead] || [lead containsString:name] || SGLyricsOtherScript(credited, artist);
 }
 
 static id dig(id root, NSArray<NSString *> *path) {

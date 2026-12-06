@@ -164,6 +164,12 @@ int main(int argc, char **argv) {
         CHECK([SGLyricsLeadArtist(@"周杰伦 feat. 费玉清") isEqualToString:@"周杰伦"]);
         CHECK(SGLyricsSameArtist(@"周杰伦、费玉清", @"周杰伦 Feat. Someone") && !SGLyricsSameArtist(@"林俊杰", @"周杰伦"));
         CHECK(!SGLyricsSameArtist(@"", @"周杰伦") && !SGLyricsSameArtist(nil, @"x"));
+        // Issue #264: Spotify's "JJ Lin" is the catalog's 林俊杰, and its traditional title the simplified one.
+        CHECK(SGLyricsSameArtist(@"林俊杰", @"JJ Lin") && SGLyricsOtherScript(@"林俊杰", @"JJ Lin"));
+        CHECK(!SGLyricsSameArtist(@"Adele", @"JJ Lin") && !SGLyricsOtherScript(@"G.E.M.邓紫棋", @"G.E.M."));
+        CHECK(!SGLyricsOtherScript(@"林俊杰", @"周杰伦") && !SGLyricsOtherScript(@"Beyoncé", @"Adele"));
+        CHECK(!SGLyricsSameArtist(@"Other", @"周杰伦"));
+        CHECK([SGLyricsMatchKey(@"修煉愛情") isEqualToString:SGLyricsMatchKey(@"修炼爱情")]);
 
         // KRC: pieces timed from their line's start, a spaced word's pieces run together, a syllable each
         // in Chinese, a piece of no length shown for 1 ms, a line ending at its last word when that is later.
