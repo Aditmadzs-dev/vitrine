@@ -291,14 +291,15 @@ static NSString *const kFilterHeading = @"Components.UI.SortAndFilterHeading";
 static NSHashTable<UIView *> *sg_filterHeaders;
 
 static void paintFilterHeader(UIView *header, BOOL animated) {
+    UIView *heading = SGRFindByIdentifier(header, kFilterHeading, NULL);
+    if (!heading) return;
+    // Kept before the color check: a heading that already matches must still follow the field's next color.
+    [sg_filterHeaders addObject:header];
     UIColor *color = SGRAlbumFieldColor(header);
-    SGForEachView(header, ^(UIView *v) {
-        if (![v.accessibilityIdentifier isEqualToString:kFilterHeading] || [v.backgroundColor isEqual:color]) return;
-        [sg_filterHeaders addObject:header];
-        // With the field, which fades to its new color over the same time.
-        if (animated) [UIView animateWithDuration:SGRCrossfade animations:^{ v.backgroundColor = color; }];
-        else v.backgroundColor = color;
-    });
+    if ([heading.backgroundColor isEqual:color]) return;
+    // With the field, which fades to its new color over the same time.
+    if (animated) [UIView animateWithDuration:SGRCrossfade animations:^{ heading.backgroundColor = color; }];
+    else heading.backgroundColor = color;
 }
 
 %hook _TtC12Element_List21SupplementaryItemView
