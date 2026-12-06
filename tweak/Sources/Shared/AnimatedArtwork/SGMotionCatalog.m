@@ -330,13 +330,17 @@ static void lookUp(NSString *key, void (^done)(id value), void (^look)(void (^an
         [waiting addObject:[done copy]];
         return;
     }
-    sg_waiting[key] = [NSMutableArray arrayWithObject:[done copy]];
+    NSMutableArray *callers = [NSMutableArray arrayWithObject:[done copy]];
+    sg_waiting[key] = callers;
     look(^(id value, BOOL keep) {
-        if (keep) sg_kept[key] = value ?: NSNull.null;
-        if (keep && [key hasPrefix:@"album\n"] && (!value || [value isKindOfClass:NSURL.class])) keepAlbumAnswer(key, value);
-        NSArray *callers = sg_waiting[key];
-        [sg_waiting removeObjectForKey:key];
-        for (void (^caller)(id) in callers) caller(value);
+        // A choice of edition made meanwhile took the key back (SGMotionSetAlbumEdition): those who asked before it
+        // get their answer, and it is not kept.
+        if (sg_waiting[key] == callers) {
+            [sg_waiting removeObjectForKey:key];
+            if (keep) sg_kept[key] = value ?: NSNull.null;
+            if (keep && [key hasPrefix:@"album\n"] && (!value || [value isKindOfClass:NSURL.class])) keepAlbumAnswer(key, value);
+        }
+        for (void (^caller)(id) in [callers copy]) caller(value);
     });
 }
 
@@ -372,6 +376,19 @@ static void wholeFileOf(NSURL *master, CGFloat pixels, void (^answer)(id file, B
     });
 }
 
+// The edition chosen per album: "artist key\nalbum key" to the edition's name in the catalog.
+static NSString *const kEditionsKey = @"spotifyglass.motion.editions";
+
+static NSString *editionKey(NSString *artist, NSString *album) {
+    return [NSString stringWithFormat:@"%@\n%@", SGMotionNameKey(artist), SGMotionNameKey(album)];
+}
+
+// The edition chosen for the album, nil for none.
+static NSString *chosenEdition(NSString *artist, NSString *album) {
+    id name = [NSUserDefaults.standardUserDefaults dictionaryForKey:kEditionsKey][editionKey(artist, album)];
+    return [name isKindOfClass:NSString.class] ? name : nil;
+}
+
 void SGMotionAlbumCover(NSString *artist, NSString *album, SGMotionShape shape, CGFloat pixels, void (^done)(NSURL *file)) {
     if (!NSThread.isMainThread) {
         dispatch_async(dispatch_get_main_queue(), ^{ SGMotionAlbumCover(artist, album, shape, pixels, done); });
@@ -393,7 +410,7 @@ void SGMotionAlbumCover(NSString *artist, NSString *album, SGMotionShape shape, 
             }
             // Editions share a key (Midnights and Midnights (3am Edition), clean and explicit), and only one of
             // them may have the motion: the album of the same name first, then the first edition that has it.
-            NSString *video = nil, *exact = plain(SGMotionAlbumEdition(artist, album) ?: album);
+            NSString *video = nil, *exact = plain(chosenEdition(artist, album) ?: album);
             for (int pass = 0; pass < 2 && !video; pass++) {
                 for (id result in found) {
                     id attributes = dig(result, @"attributes");
@@ -416,18 +433,6 @@ void SGMotionAlbumCover(NSString *artist, NSString *album, SGMotionShape shape, 
     });
 }
 
-// The edition chosen per album: "artist key\nalbum key" to the edition's name in the catalog.
-static NSString *const kEditionsKey = @"spotifyglass.motion.editions";
-
-static NSString *editionKey(NSString *artist, NSString *album) {
-    return [NSString stringWithFormat:@"%@\n%@", SGMotionNameKey(artist), SGMotionNameKey(album)];
-}
-
-NSString *SGMotionAlbumEdition(NSString *artist, NSString *album) {
-    id name = [NSUserDefaults.standardUserDefaults dictionaryForKey:kEditionsKey][editionKey(artist, album)];
-    return [name isKindOfClass:NSString.class] ? name : nil;
-}
-
 void SGMotionSetAlbumEdition(NSString *artist, NSString *album, NSString *edition) {
     setUp();
     NSString *key = editionKey(artist, album);
@@ -438,6 +443,7 @@ void SGMotionSetAlbumEdition(NSString *artist, NSString *album, NSString *editio
     for (SGMotionShape shape = SGMotionSquare; shape <= SGMotionTall; shape++) {
         NSString *kept = [NSString stringWithFormat:@"album\n%ld\n%@", (long)shape, key];
         [sg_kept removeObjectForKey:kept];
+        [sg_waiting removeObjectForKey:kept];
         [sg_albumAnswers removeObjectForKey:kept];
     }
     [sg_albumAnswers writeToURL:albumAnswersFile() atomically:YES];

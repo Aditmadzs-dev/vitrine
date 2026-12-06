@@ -63,9 +63,8 @@ void SGMotionAlbumCover(NSString *artist, NSString *album, SGMotionShape shape, 
 // (3am Edition)), or nil when the catalog could not be asked. One search each call, so call it for a person's choice
 // only. Main queue.
 void SGMotionAlbumEditions(NSString *artist, NSString *album, void (^done)(NSArray<NSString *> *names));
-// The edition whose animated cover SGMotionAlbumCover gives for the album, nil for the album of the same name first.
-// Setting it drops the cover kept for the album, so the next SGMotionAlbumCover asks again. Main queue.
-NSString *SGMotionAlbumEdition(NSString *artist, NSString *album);
+// Chooses the edition whose animated cover SGMotionAlbumCover gives for the album, and drops the cover kept for the
+// album, so the next SGMotionAlbumCover asks again. Main queue.
 void SGMotionSetAlbumEdition(NSString *artist, NSString *album, NSString *edition);
 
 // The artist's logo from Apple Music, a transparent PNG `pixels` wide, or nil. Main queue.

@@ -242,7 +242,7 @@ static void *kReadyContext = &kReadyContext;
 
 // Whether Apple Music's animated cover may show on this album: an own picture or video takes its place.
 - (BOOL)sgr_hasEditions {
-    return !_own && _artist.length && _album.length && SGEnabled(SGRKeyAlbumMotion) && SGMotionAppleMusicOn();
+    return !_own && !_ownLoading && _artist.length && _album.length && SGEnabled(SGRKeyAlbumMotion) && SGMotionAppleMusicOn();
 }
 
 // Editions of one album (deluxe, anniversary) may each have an animated cover; the catalog's first match shows unless
@@ -260,7 +260,8 @@ static void *kReadyContext = &kReadyContext;
             for (NSString *name in names) {
                 [sheet addAction:[UIAlertAction actionWithTitle:name style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
                     SGRAlbumHero *chosen = weakSelf;
-                    if (!chosen || chosen->_own) return;
+                    // The hero may show another album by now, or a picture picked meanwhile.
+                    if (!chosen || chosen->_own || ![chosen->_album isEqualToString:album]) return;
                     SGMotionSetAlbumEdition(artist, album, name);
                     // As a removed picture: the clip goes, and the header's cover is asked for again.
                     [chosen setOwn:nil clip:nil];
