@@ -19,3 +19,9 @@ page to try other seeds and settings, or render one headless at 1024 × 1024:
 
     uv run --with pillow python icons/source/hue.py icons/Vitrine.png icons \
       Vitrine_Aqua=220 Vitrine_Lime=120 Vitrine_Gold=40
+
+`Vitrine_Disco.png` is the same glass lit magenta, cyan and gold instead of the warm reds:
+
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
+      --window-size=1024,1024 --virtual-time-budget=60000 --screenshot=icons/Vitrine_Disco.png \
+      "file://$PWD/icons/source/reeded-light.html?render=1&seed=3&palette=ff2bd6,22d3ee,ffd23f"
