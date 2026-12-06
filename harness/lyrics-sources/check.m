@@ -169,6 +169,7 @@ int main(int argc, char **argv) {
         CHECK(!SGLyricsSameArtist(@"Adele", @"JJ Lin") && !SGLyricsOtherScript(@"G.E.M.邓紫棋", @"G.E.M."));
         CHECK(!SGLyricsOtherScript(@"林俊杰", @"周杰伦") && !SGLyricsOtherScript(@"Beyoncé", @"Adele"));
         CHECK(!SGLyricsSameArtist(@"Other", @"周杰伦"));
+        CHECK(!SGLyricsOtherScript(@"林俊杰", @"831") && !SGLyricsOtherScript(@"831", @"Adele") && !SGLyricsOtherScript(@"林俊杰", @"Beyoncé"));
         CHECK([SGLyricsMatchKey(@"修煉愛情") isEqualToString:SGLyricsMatchKey(@"修炼爱情")]);
 
         // KRC: pieces timed from their line's start, a spaced word's pieces run together, a syllable each

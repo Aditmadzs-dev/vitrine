@@ -199,7 +199,7 @@ NSArray<SGKaraokeLine *> *SGLyricsPieceLines(NSString *body, BOOL krc);
 NSString *SGLyricsMatchKey(NSString *text);
 NSString *SGLyricsLeadArtist(NSString *artist);
 BOOL SGLyricsSameArtist(NSString *credited, NSString *artist);
-// Whether the track's artist is in Latin letters only and the credited name has none ("JJ Lin", 林俊杰), so they
+// Whether the track's artist is in a to z and the credited name in another script ("JJ Lin", 林俊杰), so they
 // cannot be compared. SGLyricsSameArtist takes such a pair as the same; the caller has the title and length decide.
 BOOL SGLyricsOtherScript(NSString *credited, NSString *artist);
 // What the two catalogs are asked as: a browser.

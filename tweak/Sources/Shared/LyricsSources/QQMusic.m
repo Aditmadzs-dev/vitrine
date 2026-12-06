@@ -22,28 +22,10 @@ NSString *SGLyricsMatchKey(NSString *text) {
         dropped = [building copy];
     });
     if (![text isKindOfClass:NSString.class]) return @"";
+    NSString *lower = text.lowercaseString;
     // Spotify writes a Taiwanese or Hong Kong title in traditional characters, these catalogs in simplified.
-    NSString *simplified = [text.lowercaseString stringByApplyingTransform:@"Hant-Hans" reverse:NO] ?: text.lowercaseString;
-    return [[simplified componentsSeparatedByCharactersInSet:dropped] componentsJoinedByString:@""];
-}
-
-// Whether the name is written with Latin letters only, or with none.
-static BOOL latin(NSString *key, BOOL only) {
-    static NSCharacterSet *letters;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ letters = [NSCharacterSet characterSetWithRange:NSMakeRange('a', 26)]; });
-    if (!only) return [key rangeOfCharacterFromSet:letters].location == NSNotFound;
-    NSMutableCharacterSet *others = [NSMutableCharacterSet letterCharacterSet];
-    [others formIntersectionWithCharacterSet:letters.invertedSet];
-    return [key rangeOfCharacterFromSet:others].location == NSNotFound;
-}
-
-BOOL SGLyricsOtherScript(NSString *credited, NSString *artist) {
-    NSString *name = SGLyricsMatchKey(credited), *lead = SGLyricsMatchKey(SGLyricsLeadArtist(artist));
-    if (!name.length || !lead.length) return NO;
-    // One way only: these catalogs name a Chinese artist in Chinese, so a Latin name there against a
-    // Chinese one from Spotify is somebody else.
-    return latin(lead, YES) && latin(name, NO);
+    if (![lower canBeConvertedToEncoding:NSASCIIStringEncoding]) lower = [lower stringByApplyingTransform:@"Hant-Hans" reverse:NO];
+    return [[lower componentsSeparatedByCharactersInSet:dropped] componentsJoinedByString:@""];
 }
 
 NSString *SGLyricsLeadArtist(NSString *artist) {
@@ -51,10 +33,25 @@ NSString *SGLyricsLeadArtist(NSString *artist) {
     return featuring.location == NSNotFound ? artist : [artist substringToIndex:featuring.location];
 }
 
+// Of two match keys: the track's artist is written in a to z (digits allowed beside them) and the credited name in
+// another script with none of those letters. One way only: these catalogs name a Chinese artist in Chinese, so a
+// Latin name there against a Chinese one from Spotify is somebody else.
+static BOOL otherScript(NSString *name, NSString *lead) {
+    static NSCharacterSet *letters;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ letters = [NSCharacterSet characterSetWithRange:NSMakeRange('a', 26)]; });
+    return [lead canBeConvertedToEncoding:NSASCIIStringEncoding] && [lead rangeOfCharacterFromSet:letters].location != NSNotFound
+        && ![name canBeConvertedToEncoding:NSASCIIStringEncoding] && [name rangeOfCharacterFromSet:letters].location == NSNotFound;
+}
+
+BOOL SGLyricsOtherScript(NSString *credited, NSString *artist) {
+    return otherScript(SGLyricsMatchKey(credited), SGLyricsMatchKey(SGLyricsLeadArtist(artist)));
+}
+
 BOOL SGLyricsSameArtist(NSString *credited, NSString *artist) {
     NSString *name = SGLyricsMatchKey(credited), *lead = SGLyricsMatchKey(SGLyricsLeadArtist(artist));
     if (!name.length || !lead.length) return NO;
-    return [name containsString:lead] || [lead containsString:name] || SGLyricsOtherScript(credited, artist);
+    return [name containsString:lead] || [lead containsString:name] || otherScript(name, lead);
 }
 
 static id dig(id root, NSArray<NSString *> *path) {
@@ -81,11 +78,14 @@ static NSNumber *songFor(id data, SGLyricsQuery *query) {
         if (![SGLyricsMatchKey(name) isEqualToString:title]) continue;
         id interval = song[@"interval"];
         NSInteger length = [interval isKindOfClass:NSNumber.class] ? [interval integerValue] : 0;
-        if (query.seconds > 0 && length > 0 && labs(length - query.seconds) > kLengthSlack) continue;
+        BOOL timed = query.seconds > 0 && length > 0;
+        if (timed && labs(length - query.seconds) > kLengthSlack) continue;
         BOOL sung = NO;
         id singers = song[@"singer"];
         for (NSDictionary *singer in [singers isKindOfClass:NSArray.class] ? singers : @[]) {
-            sung = sung || ([singer isKindOfClass:NSDictionary.class] && SGLyricsSameArtist(singer[@"name"], query.artist));
+            if (![singer isKindOfClass:NSDictionary.class] || !SGLyricsSameArtist(singer[@"name"], query.artist)) continue;
+            // A name that cannot be compared leaves the length as the only thing against a cover.
+            sung = sung || timed || !SGLyricsOtherScript(singer[@"name"], query.artist);
         }
         if (sung && [song[@"id"] isKindOfClass:NSNumber.class]) return song[@"id"];
     }
