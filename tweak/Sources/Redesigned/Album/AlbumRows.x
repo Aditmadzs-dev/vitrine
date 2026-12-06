@@ -138,6 +138,17 @@ static BOOL restoreCredit(UIView *cell) {
     return YES;
 }
 
+static UIView *titleViewByClass(UIView *row);
+
+// Spotify 9.1.90 and later draw the row with views of their own (titleViewByClass). Kept once a row has them, so
+// that no later row is walked for the names of the older kind. Not kept the other way: the rows of a loading page
+// are of the older kind on every version.
+static BOOL ownRowViews(UIView *row) {
+    static BOOL known;
+    if (!known && titleViewByClass(row)) known = YES;
+    return known;
+}
+
 void SGRAlbumSetArtist(UIView *view, NSString *artist) {
     UIView *page = SGRAlbumPageOf(view);
     NSString *known = objc_getAssociatedObject(page, &kArtistKey);
@@ -156,14 +167,18 @@ static void applyCredit(UIView *cell, UIView *row, UIView *page, CGFloat inset) 
     if (!album) return;
     // The content's own pass first: a new row has no size in its text before it.
     [((UICollectionViewCell *)cell).contentView layoutIfNeeded];
-    UIView *subtitle = SGRFindByIdentifier(row, @"EncoreConsumerMobile.View.Granular.Subtitle", &kSubtitleKey);
-    UILabel *title = onlyLabel(SGRFindByIdentifier(row, @"EncoreConsumerMobile.View.Granular.Title", &kTitleKey));
+    // Tree of 9.1.90's album page: the artists are the label RetrievalRowElementUI.Subtitle.Label, the badge a view
+    // of the class …BadgesView.ExplicitBadge beside it.
+    BOOL own = ownRowViews(row);
+    UIView *subtitle = SGRFindByIdentifier(row, own ? @"RetrievalRowElementUI.Subtitle.Label" : @"EncoreConsumerMobile.View.Granular.Subtitle", &kSubtitleKey);
+    UILabel *title = onlyLabel(own ? titleViewByClass(row) : SGRFindByIdentifier(row, @"EncoreConsumerMobile.View.Granular.Title", &kTitleKey));
     UILabel *artist = onlyLabel(subtitle);
     if (!title || !artist || !SGRCreditRepeatsAlbum(album, artist.text, title.text)) return;
     // Mid animation the title's frame is not where it is going.
     if (!CGAffineTransformIsIdentity(title.transform) || title.layer.animationKeys.count) return;
 
-    UIView *badge = SGRFindByIdentifier(row, @"Components.UI.ExplicitIcon", &kBadgeKey);
+    UIView *badge = own ? SGFindRemembered(row, &kBadgeKey, ^BOOL(UIView *v) { return [NSStringFromClass(v.class) hasSuffix:@"ExplicitBadge"]; })
+                        : SGRFindByIdentifier(row, @"Components.UI.ExplicitIcon", &kBadgeKey);
     if (badge && (badge.hidden || badge.alpha < 0.01 || CGRectIsEmpty(badge.bounds))) badge = nil;
     CGRect frame = title.frame;
     // The drawn badge sits on the row, out of the text's mask: the title ends before the masked width as well, or a
