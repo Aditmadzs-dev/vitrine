@@ -176,6 +176,14 @@ int main(void) {
         SGAutoEqOutputChanged(kAirPods, @"AirPods Pro");
         check([playing() isEqualToString:@"crinacle/AirPods%20Pro"], [NSString stringWithFormat:@"and after a move back (%@)", playing()]);
 
+        // A pick with the effects off leaves them off.
+        SGAutoEqOutputChanged(kSpeaker, @"Speaker");
+        SGDSPSetSwitch(SGKeyDSP, NO);
+        SGAutoEqSetOutputPreset(builtIn);
+        check(!SGDSPSwitch(SGKeyDSP), @"a preset picked with the effects off leaves them off");
+        SGAutoEqSetOutputPreset(@"Curve");
+        check(!SGDSPSwitch(SGKeyDSP), @"and one of the user's too");
+
         clearDefaults();
         printf("%d failed\n", failures);
     }

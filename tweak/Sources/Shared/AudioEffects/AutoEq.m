@@ -213,13 +213,16 @@ static BOOL applyRemembered(NSString *uid) {
     return YES;
 }
 
-// Loads one of the user's presets, or the built-in one of that name; either turns the master switch on.
+// Loads one of the user's presets, or the built-in one of that name. The loaders turn the master switch on; an
+// output's preset never does, so it goes back to what it was.
 // YES when it was the user's, which holds a Graphic EQ of its own.
 static BOOL loadPreset(NSString *name) {
-    if (SGDSPLoadUserPreset(name)) return YES;
-    NSUInteger index = [SGDSPBuiltInPresetNames() indexOfObject:name];
+    BOOL on = SGDSPSwitch(SGKeyDSP);
+    BOOL own = SGDSPLoadUserPreset(name);
+    NSUInteger index = own ? NSNotFound : [SGDSPBuiltInPresetNames() indexOfObject:name];
     if (index != NSNotFound) SGDSPLoadBuiltInPreset((NSInteger)index);
-    return NO;
+    if (!on) SGDSPSetSwitch(SGKeyDSP, NO);
+    return own;
 }
 
 static NSDictionary *outputPresets(void) {
@@ -271,9 +274,7 @@ void SGAutoEqOutputChanged(NSString *uid, NSString *name) {
     // One of the user's presets holds a Graphic EQ of its own; a built-in one leaves the Graphic EQ as it is.
     BOOL own = NO;
     if (preset) {
-        BOOL on = SGDSPSwitch(SGKeyDSP);
         own = loadPreset(preset);
-        if (!on) SGDSPSetSwitch(SGKeyDSP, NO);   // loading turns the effects on; a route change never does
         SGLog(@"autoeq: %@ connected, its preset %@ loaded", sg_outputName, preset);
     }
     if (!applyRemembered(uid) && followed().length) {
