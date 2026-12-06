@@ -82,6 +82,6 @@ SGModSection *SGRGlassSection(void) {
     return SGNotedSection(@"Liquid Glass", @[
         SGWithSymbol(style, @"circle.lefthalf.filled"),
         SGWithSymbol(SGOptionRow(@"Tint glass", @"A light tint of the accent color", SGRKeyGlassTint), @"drop"),
-        SGWithSymbol(SGOptionRow(@"Glass reacts to touch", @"The glass swells and shimmers under a finger", SGRKeyGlassTouch), @"hand.tap"),
+        SGWithSymbol(SGOptionRow(@"Glass reacts to touch", @"The skip and Add to Queue notices swell and shimmer under a finger", SGRKeyGlassTouch), @"hand.tap"),
     ], @"Clear lets more of the page through. It can make text harder to read. The tab bar keeps the system's glass. These apply after Spotify is restarted.");
 }
