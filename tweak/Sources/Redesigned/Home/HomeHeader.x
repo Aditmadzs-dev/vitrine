@@ -165,6 +165,20 @@ static BOOL chosen(UIControl *chip) {
     return solid;
 }
 
+// The Following feed (Music, then Following): new releases from followed artists, Spotify's own list and not a Home
+// to declutter (issue #222). Its chip is in the header of the page around `view`; read live, since the header's
+// hooks only install with the Home look on.
+static char kFollowingHeaderKey, kFollowingChipKey;
+BOOL SGRHomeFollowingFeed(UIView *view) {
+    UIResponder *r = view;
+    while (r && !([r isKindOfClass:UIViewController.class] && [NSStringFromClass(r.class) containsString:@"FunkisViewController"])) r = r.nextResponder;
+    UIView *header = SGFindRemembered(((UIViewController *)r).view, &kFollowingHeaderKey, ^BOOL(UIView *v) {
+        return [NSStringFromClass(v.class) containsString:@"HomeHeaderElement"];
+    });
+    UIView *chip = SGRFindByIdentifier(header, @"home-feed-music-following-chip", &kFollowingChipKey);
+    return [chip isKindOfClass:UIControl.class] && chosen((UIControl *)chip);
+}
+
 static NSString *nativeFilterSelection(NSArray<UIControl *> *available) {
     if (SGBelowiOS26() && SGUseLegacyGlass()) {
         __block NSString *painted = nil;
