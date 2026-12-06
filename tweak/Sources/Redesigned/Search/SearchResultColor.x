@@ -132,6 +132,18 @@ static void refresh(UICollectionView *list, BOOL pass) {
     });
 }
 
+// The row cell (Element_List.CollectionViewCell, serp.txt) reused for a new row, as for a new query: the pass looks at
+// it again and it gets its looks again, whatever its last row gave.
+%group SGRSearchCellReuse
+%hook SGRSearchRowCell
+- (void)prepareForReuse {
+    %orig;
+    objc_setAssociatedObject(self, &kCellKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(self, &kRetryKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+%end
+%end
+
 SGModRow *SGRSearchResultColorRow(void) {
     return SGSwitchRow(@"Top result's color", @"Search results take the color of the first result", SGRKeySearchResultColor);
 }
@@ -149,4 +161,7 @@ SGModRow *SGRSearchResultColorRow(void) {
         if ([view.accessibilityIdentifier isEqualToString:kListIdentifier] ||
             [view.superview.accessibilityIdentifier isEqualToString:@"FilterSERPViewController"]) refresh((UICollectionView *)view, YES);
     });
+    Class cell = SGRSwiftClass(@"Element_List", @"CollectionViewCell");
+    if (cell) %init(SGRSearchCellReuse, SGRSearchRowCell = cell);
+    else SGLog(@"class Element_List CollectionViewCell not found, a reused top row is looked at only when a picture changes");
 }
