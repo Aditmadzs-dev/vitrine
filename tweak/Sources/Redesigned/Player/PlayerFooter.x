@@ -169,7 +169,7 @@ void SGRPlayerLyricsChanged(void) {
     SGRGlyphButton *glyph = sg_lyricsGlyph;
     if (!glyph) return;
     BOOL episode = playingEpisode() != nil;
-    glyph.accessibilityLabel = episode ? @"Transcript" : @"Lyrics";
+    glyph.accessibilityLabel = glyph.largeContentTitle = episode ? @"Transcript" : @"Lyrics";
     BOOL enabled = SGRPlayerLyricsAvailable() || SGRPlayerLyricsOpen() || episode, open = SGRPlayerLyricsOpen();
     BOOL wasOpen = [glyph.glyph.symbol isEqualToString:kLyricsSymbolOpen];
     if (glyph.enabled == enabled && wasOpen == open) return;
