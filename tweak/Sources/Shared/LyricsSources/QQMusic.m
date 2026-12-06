@@ -77,7 +77,8 @@ static void suggested(NSString *term, SGLyricsQuery *query, void (^done)(NSArray
         NSMutableArray<NSNumber *> *songs = [NSMutableArray array];
         id list = dig(root, @[@"data", @"song", @"itemlist"]);
         for (NSDictionary *song in [list isKindOfClass:NSArray.class] ? list : @[]) {
-            if (![song isKindOfClass:NSDictionary.class] || songs.count >= kTriedSongs) continue;
+            if (songs.count >= kTriedSongs) break;
+            if (![song isKindOfClass:NSDictionary.class]) continue;
             if (![SGLyricsMatchKey(song[@"name"]) isEqualToString:title] || !SGLyricsSameArtist(song[@"singer"], query.artist)) continue;
             id number = song[@"id"];
             long long value = [number respondsToSelector:@selector(longLongValue)] ? [number longLongValue] : 0;
@@ -109,7 +110,7 @@ static void tryLyrics(NSArray<NSNumber *> *songs, NSUInteger index, SGLyricsQuer
         for (NSDictionary *singer in [singers isKindOfClass:NSArray.class] ? singers : @[]) {
             if ([singer isKindOfClass:NSDictionary.class] && [singer[@"name"] isKindOfClass:NSString.class]) [names addObject:singer[@"name"]];
         }
-        BOOL fits = timed ? labs(length - query.seconds) <= kLengthSlack : !SGLyricsOtherScript([names componentsJoinedByString:@"/"], query.artist);
+        BOOL fits = timed ? labs(length - query.seconds) <= kLengthSlack : names.count && !SGLyricsOtherScript([names componentsJoinedByString:@"/"], query.artist);
         id lyric = fits ? dig(root, @[kLyricRequest, @"data", @"lyric"]) : nil;
         NSData *decoded = [lyric isKindOfClass:NSString.class]
             ? [[NSData alloc] initWithBase64EncodedString:lyric options:NSDataBase64DecodingIgnoreUnknownCharacters] : nil;
