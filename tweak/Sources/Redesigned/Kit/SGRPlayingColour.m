@@ -36,7 +36,12 @@ static void refresh(void) {
     }
     [SGRPalette tintForImage:image surface:SGRElevated(UIColor.blackColor) strong:YES completion:^(UIColor *tint) {
         // Another cover was published while this one was read.
-        if (!tint || ![picture isEqualToString:sg_picture]) return;
+        if (![picture isEqualToString:sg_picture]) return;
+        // Not read: forgotten, so the next report tries it again.
+        if (!tint) {
+            sg_picture = nil;
+            return;
+        }
         sg_colour = tint;
         post();
     }];

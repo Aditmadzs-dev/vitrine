@@ -516,7 +516,7 @@ static CGFloat layoutPill(UIView *header, UIStackView *stack, UIView *face) {
 #pragma mark - the page's color
 
 static __weak SGRHomeTintView *sg_tintView;
-// The playing song's cover behind the title instead of the first card's (SGRKeyHomePlayingColour), read at launch.
+// The playing song's cover behind the title instead of the first card's (SGRKeyHomePlayingColour), read at launch; only with the Home look.
 static BOOL sg_followsPlayer;
 static char kFridayImageKey, kFridayColorKey, kMusicCardImageKey, kMusicCardColorKey;
 static char kHomeFridayCoverProbeKey;
@@ -1507,7 +1507,7 @@ static void scheduleHomeReflowForLoadedPage(UIView *loadedView) {
 %ctor {
     if (!SGRedesignedUI()) return;
     %init;
-    sg_followsPlayer = SGHidden(SGRKeyHomePlayingColour);
+    sg_followsPlayer = SGRHomeLook() && SGHidden(SGRKeyHomePlayingColour);
     if (sg_followsPlayer) {
         [NSNotificationCenter.defaultCenter addObserverForName:SGRPlayingColourDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
             if (sg_tintView) paintTint(sg_tintView, YES);
