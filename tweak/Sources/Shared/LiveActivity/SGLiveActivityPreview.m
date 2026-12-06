@@ -369,7 +369,7 @@ static NSString *stepName(NSInteger view, NSInteger step) {
     _view = -1;
     [self addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(advance)]];
     self.isAccessibilityElement = YES;
-    self.accessibilityLabel = @"Preview of the Live Activity on the lock screen";
+    self.accessibilityLabel = SGL(@"Preview of the Live Activity on the lock screen");
     [self reload];
     return self;
 }
@@ -451,7 +451,7 @@ static NSString *stepName(NSInteger view, NSInteger step) {
     NSInteger steps = stepsIn(_view);
     self.accessibilityValue = stepName(_view, _step);
     self.accessibilityTraits = steps > 1 ? UIAccessibilityTraitButton : UIAccessibilityTraitNone;
-    self.accessibilityHint = steps > 1 ? @"Shows the next step" : nil;
+    self.accessibilityHint = steps > 1 ? SGL(@"Shows the next step") : nil;
     if (!old || !self.window) {
         [old removeFromSuperview];
         [_slice addSubview:_card];

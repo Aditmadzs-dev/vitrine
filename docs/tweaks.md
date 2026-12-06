@@ -1169,16 +1169,17 @@ So a page built from those rows is translated with no code of its own. Code that
 never pass a translated text to `SGL` again: a translation can be spelled like another English line,
 and would then be shown as that line's translation.
 
-Not translated, because their code does not call `SGL` yet: pages that draw their own cells (the Audio effects
-editor, the tab editor, All flags), row values that a feature builds from a format ("3 effects"), every alert
-except the restart alert, context menus, the tour and all text outside Mod Settings.
+Not translated, because their code does not call `SGL`: the tab editor and the other pages of the tab bar,
+the alerts of the redesign's Appearance page, the Sing card, error text that iOS or a server wrote,
+what VoiceOver reads as the step of the Live Activity preview, context menus, the tour and all text outside
+Mod Settings, including the Karaoke level in the player.
 
 A table is one C array, `const char *const SGLanguage_<code>[] = { … 0, };`, with one pair to a line:
 `"English", "translation",`. For new or changed English text, add or change the
 line in every table. A machine translation will do until a speaker reads it. For a new language, add the file `Core/Languages/<code>.m` (no Makefile change is needed), then add an entry to `kLanguages` in Core/SGLanguage.m: the code, the language's own
 name, its English name and the array the file defines (`{"de", "Deutsch", "German", SGLanguage_de}`). The App language page lists the entries of `kLanguages`. `scripts/check-languages.py` runs before every
 build. It fails when the tables do not hold the same English lines, when a translation is empty, or when its
-format specifiers differ from the English. It warns about a line whose English is no longer a string in the
+format specifiers differ from the English or come in another order (the arguments are read by position). It warns about a line whose English is no longer a string in the
 sources.
 
 To find text that is not translated, use a build with the phone driver (the environment variable `SG_DRIVER=1` for

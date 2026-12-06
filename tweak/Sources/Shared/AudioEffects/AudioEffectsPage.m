@@ -99,7 +99,7 @@ static NSString *graphicEqSummary(void) {
         points++;
         flat &= parts[1].doubleValue == 0;
     }
-    return flat ? @"Flat" : [NSString stringWithFormat:@"%lu points", (unsigned long)points];
+    return flat ? SGL(@"Flat") : [NSString stringWithFormat:SGL(@"%lu points"), (unsigned long)points];
 }
 
 // The effects' cards. The engine runs them in an order of its own (SGDSPEngine.m).
@@ -174,7 +174,7 @@ NSString *SGDSPSummary(void) {
     NSUInteger on = 0;
     for (SGDSPEffect *e in effects()) on += e.key && SGDSPSwitch(e.key);
     if (!on) return @"On";
-    return on == 1 ? @"1 effect" : [NSString stringWithFormat:@"%lu effects", (unsigned long)on];
+    return on == 1 ? @"1 effect" : [NSString stringWithFormat:SGL(@"%lu effects"), (unsigned long)on];
 }
 
 #pragma mark - numbers
@@ -191,7 +191,7 @@ static double snapped(NSString *key, double value) {
 static NSString *numberText(SGDSPRow *row, double value) {
     if (row.names.count) {
         NSInteger index = (NSInteger)lround(value);
-        return row.names[(NSUInteger)MAX(0, MIN((NSInteger)row.names.count - 1, index))];
+        return SGL(row.names[(NSUInteger)MAX(0, MIN((NSInteger)row.names.count - 1, index))]);
     }
     SGDSPRange range = SGDSPRangeFor(row.key);
     double step = range.step * row.scale;
@@ -271,14 +271,14 @@ static UIFont *tabular(UIFont *font) {
     _detents = count > 0 && count <= 24;
     _title.font = SGTitleFont();
     _value.font = tabular(SGTitleFont());
-    _title.text = row.title;
+    _title.text = SGL(row.title);
     _slider.minimumTrackTintColor = SGGreen();
     _slider.minimumValue = (float)range.min;
     _slider.maximumValue = (float)range.max;
     _slider.spokenStep = (float)(count > 0 && count <= 40 ? range.step : snapped(row.key, range.min + (range.max - range.min) / 20) - range.min);
     _shown = SGDSPNumber(row.key);
     _slider.value = (float)_shown;
-    _slider.accessibilityLabel = row.title;
+    _slider.accessibilityLabel = _title.text;
     [self showValue];
 }
 
@@ -337,7 +337,7 @@ static UIFont *tabular(UIFont *font) {
 
 - (instancetype)initWithRow:(SGDSPRow *)row {
     if (!(self = [super initWithStyle:UITableViewStyleInsetGrouped])) return nil;
-    self.title = row.title;
+    self.title = SGL(row.title);
     _row = row;
     return self;
 }
@@ -369,7 +369,7 @@ static UIFont *tabular(UIFont *font) {
 
 - (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
     UITableViewCell *cell = SGDequeueCell(table, @"choice");
-    SGFillCell(cell, _row.names[(NSUInteger)path.row], nil, nil, nil);
+    SGFillCell(cell, SGL(_row.names[(NSUInteger)path.row]), nil, nil, nil);
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
     BOOL chosen = path.row == (NSInteger)lround(SGDSPNumber(_row.key));
     if (chosen) {
@@ -406,7 +406,7 @@ static UIFont *tabular(UIFont *font) {
 
 - (instancetype)init {
     if (!(self = [super initWithStyle:UITableViewStyleInsetGrouped])) return nil;
-    self.title = @"Audio effects";
+    self.title = SGL(@"Audio effects");
     _effects = effects();
     _open = [NSMutableSet set];
     _errors = [NSMutableDictionary dictionary];
@@ -424,15 +424,11 @@ static UIFont *tabular(UIFont *font) {
 // The libraries two of the effects run on, in the gray of a note with the names as links.
 - (void)buildCredits {
     NSDictionary *grey = @{NSFontAttributeName: SGSubtitleFont(), NSForegroundColorAttributeName: SGGrey()};
-    NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:@"Crossfeed is " attributes:grey];
-    NSArray<NSArray<NSString *> *> *parts = @[
-        @[@"libbs2b", @"https://github.com/alexmarsev/libbs2b"], @[@" by Boris Mikhaylov. Liveprog runs on ", @""],
-        @[@"EEL2", @"https://github.com/justinfrankel/WDL"], @[@", from Cockos' WDL.", @""],
-    ];
-    for (NSArray<NSString *> *part in parts) {
-        NSMutableDictionary *attributes = [grey mutableCopy];
-        if (part[1].length) attributes[NSLinkAttributeName] = [NSURL URLWithString:part[1]];
-        [text appendAttributedString:[[NSAttributedString alloc] initWithString:part[0] attributes:attributes]];
+    NSString *line = [NSString stringWithFormat:SGL(@"Crossfeed is %@ by Boris Mikhaylov. Liveprog runs on %@, from Cockos' WDL."), @"libbs2b", @"EEL2"];
+    NSMutableAttributedString *text = [[NSMutableAttributedString alloc] initWithString:line attributes:grey];
+    for (NSArray<NSString *> *link in @[@[@"libbs2b", @"https://github.com/alexmarsev/libbs2b"], @[@"EEL2", @"https://github.com/justinfrankel/WDL"]]) {
+        NSRange range = [line rangeOfString:link[0]];
+        if (range.location != NSNotFound) [text addAttribute:NSLinkAttributeName value:[NSURL URLWithString:link[1]] range:range];
     }
     _creditsText = [UITextView new];
     _creditsText.attributedText = text;
@@ -544,7 +540,7 @@ static UIFont *tabular(UIFont *font) {
     if (!row) return UITableViewAutomaticDimension;
     // As SGDSPSliderCell lays it out: its text at the cell's width, which the table's margins inset, less 16pt sides.
     CGFloat text = table.bounds.size.width - table.layoutMargins.left - table.layoutMargins.right - 32;
-    if (row.kind == SGDSPRowSlider) return 12 + SGSliderTextHeight(row.title, nil, text) + 6 + 28 + 10;
+    if (row.kind == SGDSPRowSlider) return 12 + SGSliderTextHeight(SGL(row.title), nil, text) + 6 + 28 + 10;
     if (row.kind == SGDSPRowCurve) return [SGDSPCurveView heightForKey:row.key];
     return UITableViewAutomaticDimension;
 }
@@ -565,18 +561,18 @@ static UIFont *tabular(UIFont *font) {
 }
 
 - (UITableViewCell *)tableView:(UITableView *)table cellForRowAtIndexPath:(NSIndexPath *)path {
-    if (path.section == 0 && path.row == 1) return [self valueCell:table title:@"Presets" value:@""];
-    if (path.section == 0 && path.row == 2) return [self valueCell:table title:@"Headphones" value:SGDSPHeadphoneSummary()];
+    if (path.section == 0 && path.row == 1) return [self valueCell:table title:SGL(@"Presets") value:@""];
+    if (path.section == 0 && path.row == 2) return [self valueCell:table title:SGL(@"Headphones") value:SGDSPHeadphoneSummary()];
     if (path.section == 0) {
         UITableViewCell *cell = SGDequeueCell(table, @"master");
-        [self fillHead:cell title:@"Effects" subtitle:SGDSPStatus()];
+        [self fillHead:cell title:SGL(@"Effects") subtitle:SGDSPStatus()];
         cell.accessoryView = [self switchOn:SGDSPSwitch(SGKeyDSP) action:@selector(masterToggled:) tag:0];
         return cell;
     }
     SGDSPEffect *e = [self effectIn:path.section];
     if (!e) {
         UITableViewCell *cell = SGDequeueCell(table, @"reset");
-        [self fillHead:cell title:@"Reset all effects" subtitle:nil];
+        [self fillHead:cell title:SGL(@"Reset all effects") subtitle:nil];
         UIListContentConfiguration *content = (UIListContentConfiguration *)cell.contentConfiguration;
         content.textProperties.color = SGRed();
         cell.contentConfiguration = content;
@@ -585,7 +581,7 @@ static UIFont *tabular(UIFont *font) {
     }
     if (path.row == 0) {
         UITableViewCell *cell = SGDequeueCell(table, @"effect");
-        [self fillHead:cell title:e.title subtitle:e.subtitle];
+        [self fillHead:cell title:SGL(e.title) subtitle:SGL(e.subtitle)];
         if (e.key) cell.accessoryView = [self switchOn:SGDSPSwitch(e.key) action:@selector(effectToggled:) tag:path.section];
         return cell;
     }
@@ -613,10 +609,10 @@ static UIFont *tabular(UIFont *font) {
         case SGDSPRowChoice: {
             NSInteger index = (NSInteger)lround(SGDSPNumber(row.key));
             NSString *name = index >= 0 && index < (NSInteger)row.names.count ? row.names[(NSUInteger)index] : row.names.firstObject;
-            return [self valueCell:table title:row.title value:name];
+            return [self valueCell:table title:SGL(row.title) value:SGL(name)];
         }
         case SGDSPRowPage:
-            return [self valueCell:table title:row.title value:row.value()];
+            return [self valueCell:table title:SGL(row.title) value:row.value()];
     }
     return SGDequeueCell(table, @"row");
 }
@@ -634,7 +630,7 @@ static UIFont *tabular(UIFont *font) {
 // Red, the way Settings' warning rows are: the effect's last change did not take, and why.
 - (UITableViewCell *)errorCell:(UITableView *)table text:(NSString *)text {
     UITableViewCell *cell = SGDequeueCell(table, @"error");
-    SGFillCell(cell, @"Not applied", text, SGRed(), @"exclamationmark.triangle.fill");
+    SGFillCell(cell, SGL(@"Not applied"), text, SGRed(), @"exclamationmark.triangle.fill");
     UIListContentConfiguration *content = (UIListContentConfiguration *)cell.contentConfiguration;
     content.secondaryTextProperties.color = SGRed();
     cell.contentConfiguration = content;
@@ -729,17 +725,17 @@ static UIFont *tabular(UIFont *font) {
 }
 
 - (void)confirmReset {
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Reset all effects?"
-        message:@"Every effect goes off, and every value, curve and file choice back to its default. The Effects switch and your imported files stay."
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:SGL(@"Reset all effects?")
+        message:SGL(@"Every effect goes off, and every value, curve and file choice back to its default. The Effects switch and your imported files stay.")
         preferredStyle:UIAlertControllerStyleAlert];
-    [alert addAction:[UIAlertAction actionWithTitle:@"Reset" style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
+    [alert addAction:[UIAlertAction actionWithTitle:SGL(@"Reset") style:UIAlertActionStyleDestructive handler:^(UIAlertAction *action) {
         SGDSPResetAll();
         [self readState];
         [UIView transitionWithView:self.tableView duration:0.25 options:UIViewAnimationOptionTransitionCrossDissolve animations:^{
             [self.tableView reloadData];
         } completion:nil];
     }]];
-    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:SGL(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
     [self presentViewController:alert animated:YES completion:nil];
 }
 
