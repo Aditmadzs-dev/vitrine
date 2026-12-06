@@ -184,6 +184,9 @@ void SGRPlayerMotionCoverLaidOut(void);
 // A clip is playing in place of the cover, which is then hidden: the lyrics' thumbnail and the open's
 // flown cover fade where they are rather than flying to or from it.
 BOOL SGRPlayerMotionShowing(void);
+// Lets the playing track's clip go, and looks it up again when the background is now Animated. For the ⋯ menu's
+// switches, after they store the background.
+void SGRPlayerMotionFollowBackground(void);
 // A view of its own playing that clip, drawn as the player draws it (its foot, the blur under the controls),
 // for the Player page's showcase. It plays only in a window, like the player's. While the player has no clip
 // it is the playing track's, which the page looks up itself, by the player's sources and Low Data Mode, into
@@ -207,8 +210,8 @@ BOOL SGRPlayerVisualiserShowing(void);
 void SGRPlayerVisualiserUpdate(void);
 // A view of its own drawing the same hills, for the Player page's showcase. It moves only in a window.
 UIView *SGRPlayerVisualiserPreview(void);
-// Switches the background to `kind` from the ⋯ menu, at once: Fluid, Animated or Visualizer, while it is one of
-// them (SGPlayerMenuOffersAnimatedArtwork); nothing otherwise.
+// Switches the background to `kind` from the ⋯ menu, at once: Fluid, Animated, Visualizer or Black, while it is
+// one of them (SGPlayerMenuOffersAnimatedArtwork); nothing otherwise.
 void SGRPlayerMenuSetBackground(SGRPlayerBackgroundKind kind);
 
 #pragma mark - Mod Settings (PlayerSettings.m)

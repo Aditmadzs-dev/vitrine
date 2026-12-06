@@ -602,7 +602,7 @@ Redesigned:
                   cross over as one comes and the other goes, the clip from its poster frame before the video has
                   decoded one, and the Fluid field under a clip holds still and, once the clip has faded in, is hidden
                   (SGRArtworkField's covered); the menu switches between Animated, Fluid, the Visualizer and Black without
-                  a restart (not when the player launched on Still, Colors or Black). The clip holds its frame while the song is paused, goes while
+                  a restart (not when the player launched on Still or Colors). The clip holds its frame while the song is paused, goes while
                   Spotify's music video shows, is given up when it has drawn nothing in 5 s on screen, and on a skip
                   stays a moment for the next track's to cross over it. Under Reduce Motion and in Low Power Mode no
                   clip plays: the cover stays over Fluid. A black gradient dims the clip by its brightness (the 75th

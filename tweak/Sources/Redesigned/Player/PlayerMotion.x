@@ -717,8 +717,8 @@ static BOOL beginTrack(NSString *track) {
 #pragma mark - the ⋯ menu's switch (Shared/Player/SpeedPitch.h)
 
 // Fluid, Animated, the Visualizer and Black share the field, so the menu moves between them without a restart
-// when the player launched on one of the first three. The other backgrounds are a field of another kind, chosen
-// on the Player page (PlayerSettings.m).
+// when the player launched on one of them. The other backgrounds are a field of another kind, chosen on the
+// Player page (PlayerSettings.m).
 BOOL SGPlayerMenuOffersAnimatedArtwork(void) {
     return sg_follower && SGRPlayerBackground() >= SGRPlayerBackgroundFluid;
 }
@@ -727,13 +727,17 @@ BOOL SGPlayerMenuAnimatedArtwork(void) {
     return SGRPlayerBackground() == SGRPlayerBackgroundAnimated;
 }
 
+void SGRPlayerMotionFollowBackground(void) {
+    // The playing track is let go, and looked up again when the background is Animated.
+    clear(YES);
+    [sg_follower restart];
+}
+
 void SGPlayerMenuSetAnimatedArtwork(BOOL on) {
     if (!SGPlayerMenuOffersAnimatedArtwork() || on == SGPlayerMenuAnimatedArtwork()) return;
     SGSetInt(SGRKeyPlayerBackground, on ? SGRPlayerBackgroundAnimated : SGRPlayerBackgroundFluid);
     SGLog(@"redesign player: animated artwork switched %@ from the menu", on ? @"on" : @"off");
-    // The playing track is let go, and looked up again when switched on.
-    clear(YES);
-    [sg_follower restart];
+    SGRPlayerMotionFollowBackground();
     // From the Visualizer, whose hills go, and from Black, whose field is Fluid again.
     SGRPlayerVisualiserUpdate();
     SGRPlayerFieldApplyBackground();
@@ -776,9 +780,9 @@ void SGPlayerMenuSetAnimatedArtwork(BOOL on) {
 
 %ctor {
     if (!SGRedesignedUI()) return;
-    SGRPlayerBackgroundKind background = SGRPlayerBackground();
-    // Black launches with nothing to look up; the menu then offers no switch, as for Still and Colors.
-    if (background < SGRPlayerBackgroundFluid || background == SGRPlayerBackgroundBlack) return;
+    // Fluid, the Visualizer and Black launch with the follower idle (beginTrack wants Animated), so the menu
+    // can switch to Animated later.
+    if (SGRPlayerBackground() < SGRPlayerBackgroundFluid) return;
     sg_videos = [NSHashTable weakObjectsHashTable];
     // Here rather than on the clip's view, which is gone while they hold it off: the track is walked again
     // as either changes. The power state is reported off the main thread, which must not wait for main
