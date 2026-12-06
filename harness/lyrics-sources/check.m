@@ -269,6 +269,19 @@ int main(int argc, char **argv) {
         [tried removeAllObjects];
         SGKuGouAsk(query, ^(SGLyricsResult *result) { got = result; });
         CHECK(!got && !tried.count);
+        // A traditional title finds nothing, so the search is asked again with the simplified one.
+        NSMutableArray<NSString *> *keywords = [NSMutableArray array];
+        sg_answer = ^id(NSURL *url, id body) {
+            if (![url.host isEqualToString:@"krcs.kugou.com"]) return @{@"status": @200, @"content": packed(kKRC, @"krc1")};
+            [keywords addObject:param(url, @"keyword")];
+            return @{@"status": @200, @"candidates": keywords.count == 1 ? @[] : @[
+                @{@"id": @"s", @"accesskey": @"k", @"song": @"搁浅", @"singer": @"JayChou", @"duration": @240169}]};
+        };
+        query.title = @"擱淺";
+        query.artist = @"Jay Chou";
+        query.seconds = 238;
+        SGKuGouAsk(query, ^(SGLyricsResult *result) { got = result; });
+        CHECK([keywords isEqualToArray:(@[@"Jay Chou - 擱淺", @"Jay Chou - 搁浅"])] && got.karaokeLines.count == 3);
 
         // QQ Music: the suggestions with the title and a singer are tried in order, one is taken when its details
         // give the track's length, and its LRC is read.

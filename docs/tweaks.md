@@ -159,7 +159,7 @@ Shared:
                   (林俊杰), the two names are not compared and the title and length decide (the song's length within 6 s of
                   the track's for QQ Music, 3 s for NetEase). QQMusic.m takes its candidates from QQ's search
                   suggestions, asked with title and artist and then with the title alone, and asks each candidate's
-                  length together with its lyrics. NetEase.m compares titles and singers the same way. NetEase.m
+                  length together with its lyrics. KuGou.m asks its search again with the title in simplified characters when the title as Spotify has it finds nothing. NetEase.m compares titles and singers the same way. NetEase.m
                   sends its requests without cookies: a search sent with the cookie NetEase sets comes back with
                   the wrong songs. Checked on the Mac against harness/lyrics-sources/. Genius.m, last: untimed words for a track no
                   other source has, the song found by the search the line meanings share (SGGeniusSongIn in SongMatch.m, whose match LRCLIB's search shares too)
