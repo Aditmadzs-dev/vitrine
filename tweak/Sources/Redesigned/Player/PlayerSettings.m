@@ -202,7 +202,7 @@ static NSArray<NSString *> *backgroundNotes(void) {
         if (self->_visualiser) [self insertSubview:self->_visualiser aboveSubview:self->_field];
         self->_field.motionHeld = SGPlayerState().isPaused || self->_motion != nil || self->_visualiser != nil;
     };
-    self.accessibilityValue = [SGRPlayerBackgroundNames()[(NSUInteger)kind] stringByAppendingString:@" background"];
+    self.accessibilityValue = [NSString stringWithFormat:SGL(@"%@ background"), SGL(SGRPlayerBackgroundNames()[(NSUInteger)kind])];
     if (animated && self.window) {
         // A crossfade, which Reduce Motion keeps: nothing moves.
         [UIView transitionWithView:self duration:SGRCrossfade options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowAnimatedContent
@@ -253,9 +253,11 @@ static NSArray<NSString *> *backgroundNotes(void) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.showcase = [[SGRPlayerShowcase alloc] initWithFrame:CGRectMake(0, 0, 320, kCardMinHeight)];
-    self.backgrounds = [[UISegmentedControl alloc] initWithItems:SGRPlayerBackgroundNames()];
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    for (NSString *name in SGRPlayerBackgroundNames()) [names addObject:SGL(name)];
+    self.backgrounds = [[UISegmentedControl alloc] initWithItems:names];
     self.backgrounds.selectedSegmentIndex = SGRPlayerBackground();
-    self.backgrounds.accessibilityLabel = @"Background";
+    self.backgrounds.accessibilityLabel = SGL(@"Background");
     self.backgrounds.apportionsSegmentWidthsByContent = YES;
     [self.backgrounds addTarget:self action:@selector(backgroundPicked) forControlEvents:UIControlEventValueChanged];
     _header = [UIView new];
@@ -271,7 +273,7 @@ static NSArray<NSString *> *backgroundNotes(void) {
 }
 
 - (void)showNote {
-    _note.text = backgroundNotes()[(NSUInteger)SGRPlayerBackground()];
+    _note.text = SGL(backgroundNotes()[(NSUInteger)SGRPlayerBackground()]);
     [self.view setNeedsLayout];
 }
 
@@ -294,7 +296,7 @@ static NSArray<NSString *> *backgroundNotes(void) {
     measure.font = _note.font;
     measure.numberOfLines = 0;
     for (NSString *text in backgroundNotes()) {
-        measure.text = text;
+        measure.text = SGL(text);
         room = MAX(room, ceil([measure sizeThatFits:CGSizeMake(noteWidth, CGFLOAT_MAX)].height));
     }
     CGFloat noteHeight = ceil([_note sizeThatFits:CGSizeMake(noteWidth, CGFLOAT_MAX)].height);
