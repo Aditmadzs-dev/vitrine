@@ -345,6 +345,8 @@ static UIFont *tabular(UIFont *font) {
     _slider.spokenStep = (float)(count > 0 && count <= 40 ? range.step : snapped(range, range.min + (range.max - range.min) / 20) - range.min);
     _shown = row.get ? row.get() : SGDSPNumber(row.key);
     _slider.value = (float)_shown;
+    // The balance is kept per output, so with none known yet there is nowhere to keep it.
+    _slider.enabled = !row.set || SGAutoEqOutputUID().length > 0;
     _slider.accessibilityLabel = row.title;
     [self showValue];
 }
@@ -493,9 +495,11 @@ static UIFont *tabular(UIFont *font) {
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(outputsChanged) name:SGAutoEqOutputsChangedNotification object:nil];
 }
 
-// Audio went to another output: its balance and its name replace the last one's. Output control is the first card.
+// Audio went to another output: its balance and its name replace the last one's, in Output control, the first
+// card, and Headphones names it.
 - (void)outputsChanged {
     if (!self.isViewLoaded || !self.view.window) return;
+    [self.tableView reloadRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:2 inSection:0]] withRowAnimation:UITableViewRowAnimationNone];
     [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:1] withRowAnimation:UITableViewRowAnimationNone];
 }
 

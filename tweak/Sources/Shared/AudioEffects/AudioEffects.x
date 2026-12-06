@@ -570,7 +570,8 @@ static void drain(void) {
     // Without an engine nothing is set: it is set up with every effect when it is made.
     if (!engine) return;
     for (NSString *effect in effects) {
-        if (![effect isEqualToString:SGKeyDSP]) applyEffect(engine, effect);
+        if ([effect isEqualToString:SGKeyDSPBalance]) SGDSPEngineSetBalance(engine, SGAutoEqBalance() / 100.0);
+        else if (![effect isEqualToString:SGKeyDSP]) applyEffect(engine, effect);
     }
 }
 
