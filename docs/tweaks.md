@@ -155,10 +155,10 @@ Shared:
                   source's row; checked on the Mac against harness/spicy-lyrics/. QQMusic.m (line timed LRC) and KuGou.m (word timed KRC, unpacked with
                   zlib and read by NetEase.m's parser) for Chinese and other Asian songs, matched by title, singer
                   and length. A title in traditional characters matches the same title in simplified ones. When Spotify
-                  names the singer in the letters a to z ("JJ Lin") and QQ Music or KuGou names them in another script
-                  (林俊杰), the two names are not compared and the title and length decide. NetEase.m matches by
-                  the same two rules. It sends its requests without cookies, because a search sent with the cookie
-                  NetEase sets comes back with other songs. Checked on the Mac against harness/lyrics-sources/. Genius.m, last: untimed words for a track no
+                  names the singer in Latin letters ("JJ Lin") and QQ Music or KuGou names them in another script
+                  (林俊杰), the two names are not compared and the title and length decide. NetEase.m compares
+                  titles and singers the same way. NetEase.m sends its requests without cookies: a search sent with
+                  the cookie NetEase sets comes back with other songs. Checked on the Mac against harness/lyrics-sources/. Genius.m, last: untimed words for a track no
                   other source has, the song found by the search the line meanings share (SGGeniusSongIn in SongMatch.m, whose match LRCLIB's search shares too)
                   and the words read from its embed script, which is scraping (no API gives the text); checked on
                   the Mac against harness/genius-lyrics/. color-lyrics is answered with whichever won
