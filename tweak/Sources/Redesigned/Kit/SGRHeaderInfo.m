@@ -61,6 +61,9 @@ UIImageView *SGRCreatorPicture(UIView *root) {
     return found;
 }
 
+@interface SGRHeaderInfo () <UIContextMenuInteractionDelegate>
+@end
+
 @implementation SGRHeaderInfo {
     UILabel *_title, *_creator, *_length, *_about;
     UIImageView *_logo;
@@ -115,7 +118,7 @@ UIImageView *SGRCreatorPicture(UIView *root) {
     UIView *hit = [super hitTest:point withEvent:event];
     // The creator label is the width of the view, so the label itself answers a touch well away from the
     // name; both it and the view answer only where the name is drawn.
-    if (hit == self || hit == _creator) return [self sgr_creatorHit:point];
+    if (hit == self || hit == _creator) return [self sgr_creatorHit:point] ?: [self sgr_nameHit:point];
     return hit;
 }
 
@@ -235,6 +238,36 @@ UIImageView *SGRCreatorPicture(UIView *root) {
     if (!_creator.userInteractionEnabled || _creator.hidden) return nil;
     CGRect line = _picture.hidden ? _creator.frame : CGRectUnion(_creator.frame, _picture.frame);
     return CGRectContainsPoint(CGRectInset(line, -8, -6), point) ? _creator : nil;
+}
+
+// The name's own width, or the picture, where a long press is the title menu's; the rest is the page's.
+- (UIView *)sgr_nameHit:(CGPoint)point {
+    if (!_titleMenu) return nil;
+    CGRect name = _logo.frame;
+    if (!_titleImage) {
+        CGFloat width = MIN(_title.bounds.size.width, ceil([_title sizeThatFits:_title.bounds.size].width));
+        name = CGRectMake(CGRectGetMidX(_title.frame) - width / 2, _title.frame.origin.y, width, _title.bounds.size.height);
+    }
+    return CGRectContainsPoint(CGRectInset(name, -8, -6), point) ? self : nil;
+}
+
+- (void)setTitleMenu:(UIMenu *(^)(void))menu {
+    if (menu && !_titleMenu) [self addInteraction:[[UIContextMenuInteraction alloc] initWithDelegate:self]];
+    _titleMenu = [menu copy];
+}
+
+- (UIContextMenuConfiguration *)contextMenuInteraction:(UIContextMenuInteraction *)interaction configurationForMenuAtLocation:(CGPoint)location {
+    if (![self sgr_nameHit:location]) return nil;
+    UIMenu *menu = _titleMenu();
+    if (!menu) return nil;
+    return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:nil actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggested) { return menu; }];
+}
+
+// Only the name or the picture lifts, not the whole block with its buttons.
+- (UITargetedPreview *)contextMenuInteraction:(UIContextMenuInteraction *)interaction previewForHighlightingMenuWithConfiguration:(UIContextMenuConfiguration *)configuration {
+    UIPreviewParameters *parameters = [UIPreviewParameters new];
+    parameters.backgroundColor = UIColor.clearColor;
+    return [[UITargetedPreview alloc] initWithView:_titleImage ? _logo : _title parameters:parameters];
 }
 
 - (void)showShuffle:(UIView *)shuffle play:(UIView *)play trailing:(UIView *)trailing

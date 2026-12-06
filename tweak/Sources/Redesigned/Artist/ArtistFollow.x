@@ -3,6 +3,7 @@
 // The provider is the one Spotify's own code uses, kept weakly.
 #import <os/lock.h>
 #import "Core/SGCore.h"
+#import "Redesigned/Kit/SGRPhotoPick.h"
 #import "Artist.h"
 
 @protocol SGRCollectionState <NSObject>
@@ -169,6 +170,11 @@ static NSURL *artistURI(UIView *page, NSString *moreIdentifier) {
     NSCharacterSet *base62 = [NSCharacterSet alphanumericCharacterSet].invertedSet;
     if (identifier.length != 22 || [identifier rangeOfCharacterFromSet:base62].location != NSNotFound) return nil;
     return [NSURL URLWithString:[@"spotify:artist:" stringByAppendingString:identifier]];
+}
+
+NSString *SGRArtistID(UIView *page, NSString *moreIdentifier) {
+    NSString *uri = artistURI(page, moreIdentifier).absoluteString;
+    return SGRPlainID([uri substringFromIndex:@"spotify:artist:".length]);
 }
 
 static void subscribe(SGRFollowWatch *watch, id provider) {

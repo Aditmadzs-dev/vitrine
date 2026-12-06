@@ -10,6 +10,9 @@
 // written. A pick made while an earlier one is still being scaled wins: the earlier one is dropped, before or after its write.
 // A video of the same name beside `destination` (SGRPickVideo) is removed.
 void SGRPickPhoto(NSURL *destination, CGFloat longSide, void (^done)(UIImage *image));
+// The same, with the file's bytes made by `encode` from the scaled picture, off the main thread (an artist's logo is a
+// PNG with its background cut out). `done` still gets the scaled picture, not what was written.
+void SGRPickPhotoAs(NSURL *destination, CGFloat longSide, NSData *(^encode)(UIImage *scaled), void (^done)(UIImage *image));
 
 // The same for one video of at most a minute (a longer one gets an alert and changes nothing). The file is copied as it
 // is, only a .mov, .mp4 or .m4v, beside `destination` with the same name; its first frame, scaled like a photo, is written
@@ -21,3 +24,7 @@ NSURL *SGRClipBeside(NSURL *still);
 
 // Deletes `still` and the video beside it, off the main thread, in order with the picks' writes.
 void SGRRemovePhoto(NSURL *still);
+
+// `identifier` when it can name a file: only Spotify's base-62 letters and digits, so nothing in a URI can leave
+// the folder. nil otherwise.
+NSString *SGRPlainID(NSString *identifier);

@@ -22,11 +22,7 @@ NSString *SGRAlbumIDOf(UIView *page) {
         if (![r isKindOfClass:UIViewController.class]) continue;
         NSString *uri = [SGAlbumQueuePage albumURI:r];
         if (!uri) continue;
-        // The id names a file: only Spotify's base-62 letters and digits, so nothing in a URI can leave the folder.
-        NSString *albumID = [uri substringFromIndex:@"spotify:album:".length];
-        NSCharacterSet *other = [NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"].invertedSet;
-        BOOL plain = albumID.length && [albumID rangeOfCharacterFromSet:other].location == NSNotFound;
-        return plain ? albumID : nil;
+        return SGRPlainID([uri substringFromIndex:@"spotify:album:".length]);
     }
     return nil;
 }

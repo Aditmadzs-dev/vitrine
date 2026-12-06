@@ -30,16 +30,16 @@ static void removeClips(NSURL *still) {
     for (NSString *type in clipTypes()) [NSFileManager.defaultManager removeItemAtURL:clipNamed(still, type) error:nil];
 }
 
-static BOOL saveJPEG(UIImage *image, NSURL *url) {
+static BOOL save(NSData *data, NSURL *url) {
     NSError *failure = nil;
     if ([NSFileManager.defaultManager createDirectoryAtURL:url.URLByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:&failure]
-        && [UIImageJPEGRepresentation(image, 0.85) writeToURL:url options:NSDataWritingAtomic error:&failure]) return YES;
+        && [data writeToURL:url options:NSDataWritingAtomic error:&failure]) return YES;
     SGLog(@"redesign: photo not stored: %@", failure.localizedDescription);
     return NO;
 }
 
 // Off the main thread. Nil when the picture could not be read or written. A picture replaces a video of the same name.
-static UIImage *store(NSURL *picked, NSURL *url, CGFloat longSide) {
+static UIImage *store(NSURL *picked, NSURL *url, CGFloat longSide, NSData *(^encode)(UIImage *)) {
     CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)picked, NULL);
     if (!source) return nil;
     NSDictionary *options = @{
@@ -52,7 +52,7 @@ static UIImage *store(NSURL *picked, NSURL *url, CGFloat longSide) {
     if (!scaled) return nil;
     UIImage *image = [UIImage imageWithCGImage:scaled];
     CGImageRelease(scaled);
-    if (!saveJPEG(image, url)) return nil;
+    if (!save(encode ? encode(image) : UIImageJPEGRepresentation(image, 0.85), url)) return nil;
     removeClips(url);
     return image;
 }
@@ -100,7 +100,7 @@ static UIImage *storeClip(NSURL *picked, NSURL *still, CGFloat longSide, NSURL *
         SGLog(@"redesign: video not stored: %@", failure.localizedDescription);
         return nil;
     }
-    if (!saveJPEG(image, still)) {
+    if (!save(UIImageJPEGRepresentation(image, 0.85), still)) {
         [files removeItemAtURL:final error:nil];
         return nil;
     }
@@ -125,6 +125,7 @@ static void showTooLong(void) {
 @property (nonatomic, copy) NSURL *destination;
 @property (nonatomic) CGFloat longSide;
 @property (nonatomic) BOOL video;
+@property (nonatomic, copy) NSData *(^encode)(UIImage *image);
 @property (nonatomic, copy) void (^done)(UIImage *image, NSURL *clip);
 @end
 
@@ -137,6 +138,7 @@ static void showTooLong(void) {
     NSURL *destination = self.destination;
     CGFloat longSide = self.longSide;
     BOOL video = self.video;
+    NSData *(^encode)(UIImage *) = self.encode;
     void (^done)(UIImage *, NSURL *) = self.done;
     NSUInteger pick;
     @synchronized(SGRPhotoPicker.class) { pick = ++newest; }
@@ -147,7 +149,7 @@ static void showTooLong(void) {
         BOOL stale, tooLong = NO;
         @synchronized(SGRPhotoPicker.class) {
             stale = pick != newest;
-            if (!stale && file) image = video ? storeClip(file, destination, longSide, &clip, &tooLong) : store(file, destination, longSide);
+            if (!stale && file) image = video ? storeClip(file, destination, longSide, &clip, &tooLong) : store(file, destination, longSide, encode);
         }
         if (stale) return;
         if (!image && !tooLong) SGLog(@"redesign: photo not read: %@", error.localizedDescription);
@@ -162,7 +164,7 @@ static void showTooLong(void) {
 
 @end
 
-static void present(NSURL *destination, CGFloat longSide, BOOL video, void (^done)(UIImage *image, NSURL *clip)) {
+static void present(NSURL *destination, CGFloat longSide, BOOL video, NSData *(^encode)(UIImage *), void (^done)(UIImage *image, NSURL *clip)) {
     static SGRPhotoPicker *delegate;
     if (!delegate) delegate = [SGRPhotoPicker new];
     PHPickerConfiguration *configuration = [PHPickerConfiguration new];
@@ -172,18 +174,23 @@ static void present(NSURL *destination, CGFloat longSide, BOOL video, void (^don
     delegate.destination = destination;
     delegate.longSide = longSide;
     delegate.video = video;
+    delegate.encode = encode;
     delegate.done = done;
     picker.delegate = delegate;
     SGPresentDark(picker);
     [SGTopController() presentViewController:picker animated:YES completion:nil];
 }
 
+void SGRPickPhotoAs(NSURL *destination, CGFloat longSide, NSData *(^encode)(UIImage *scaled), void (^done)(UIImage *image)) {
+    present(destination, longSide, NO, encode, ^(UIImage *image, NSURL *clip) { done(image); });
+}
+
 void SGRPickPhoto(NSURL *destination, CGFloat longSide, void (^done)(UIImage *image)) {
-    present(destination, longSide, NO, ^(UIImage *image, NSURL *clip) { done(image); });
+    SGRPickPhotoAs(destination, longSide, nil, done);
 }
 
 void SGRPickVideo(NSURL *destination, CGFloat longSide, void (^done)(UIImage *still, NSURL *clip)) {
-    present(destination, longSide, YES, done);
+    present(destination, longSide, YES, nil, done);
 }
 
 // Off the main thread, in the order of the picks' writes.
@@ -195,4 +202,11 @@ void SGRRemovePhoto(NSURL *still) {
             removeClips(still);
         }
     });
+}
+
+NSString *SGRPlainID(NSString *identifier) {
+    static NSCharacterSet *other;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ other = [NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"].invertedSet; });
+    return identifier.length && [identifier rangeOfCharacterFromSet:other].location == NSNotFound ? identifier : nil;
 }
