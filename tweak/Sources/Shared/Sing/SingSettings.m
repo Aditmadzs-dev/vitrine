@@ -235,7 +235,7 @@ UIViewController *SGSingSettingsPage(void) {
     remove.visible = ^BOOL { return SGSingModelCurrentState() == SGSingModelReady || SGSingModelPausedBytes() > 0; };
     // The two models, picked on the page: the rows below follow the one with the checkmark.
     SGModRow *(^choice)(NSString *, NSString *, SGSingModelKind) = ^SGModRow *(NSString *title, NSString *format, SGSingModelKind kind) {
-        SGModRow *row = SGActionRow(title, [NSString stringWithFormat:format, SGSingModelSizeTextOf(kind)], ^{
+        SGModRow *row = SGActionRow(title, [NSString stringWithFormat:SGL(format), SGSingModelSizeTextOf(kind)], ^{
             if (SGSingChosenModel() == kind) return;
             void (^choose)(void) = ^{
                 SGSetSingChosenModel(kind);

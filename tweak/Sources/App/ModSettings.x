@@ -121,6 +121,8 @@ static UIViewController *modSettingsPage(void) {
 
     SGModRow *mod = pageRow(@"Mod", @"info.circle", SGColorRGB(0x7D7D81), ^UIViewController *{ return SGAboutPage(); });
     mod.value = ^NSString *{ return @(SG_VERSION); };
+    SGModRow *language = pageRow(@"App language", @"globe", SGColorRGB(0x5E5CE6), ^UIViewController *{ return SGLanguagePage(); });
+    language.value = ^NSString *{ return SGLanguageSummary(); };
     [sections addObjectsFromArray:@[
         SGSection(nil, @[
             pageRow(@"Lock screen", @"lock.iphone", SGColorRGB(0x32ADE6), ^UIViewController *{ return SGLockScreenWidgetPage(); }),
@@ -132,7 +134,7 @@ static UIViewController *modSettingsPage(void) {
             pageRow(@"Labs", @"testtube.2", UIColor.systemGreenColor, ^UIViewController *{ return SGLabsPage(); }),
             pageRow(@"All flags", @"flag.fill", UIColor.systemOrangeColor, ^UIViewController *{ return SGAllFlagsPage(); }),
         ]),
-        SGSection(nil, @[mod]),
+        SGSection(nil, @[language, mod]),
     ]];
     // These pages own their own data model, rather than SGModPage rows. Index their named controls
     // without instantiating the editors, loading data or enumerating Spotify's full flag table.
