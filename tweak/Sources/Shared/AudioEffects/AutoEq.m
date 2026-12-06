@@ -214,9 +214,11 @@ static BOOL applyRemembered(NSString *uid) {
 }
 
 // Loads one of the user's presets, or the built-in one of that name. The loaders turn the master switch on; an
-// output's preset never does, so it goes back to what it was.
+// output's preset never does, so it goes back to what it was. What it replaces is saved first as Before
+// presets, as the Presets page saves it, so a load can be undone from there.
 // YES when it was the user's, which holds a Graphic EQ of its own.
 static BOOL loadPreset(NSString *name) {
+    SGDSPSaveUserPreset(SGDSPBeforePresets);
     BOOL on = SGDSPSwitch(SGKeyDSP);
     BOOL own = SGDSPLoadUserPreset(name);
     NSUInteger index = own ? NSNotFound : [SGDSPBuiltInPresetNames() indexOfObject:name];
@@ -248,7 +250,8 @@ NSString *SGAutoEqOutputPreset(void) {
 }
 
 void SGAutoEqSetOutputPreset(NSString *name) {
-    if (!sg_outputUID.length) return;
+    // The output's own preset again: nothing to keep, and a load would undo the edits made since.
+    if (!sg_outputUID.length || [name isEqual:outputPreset(sg_outputUID)]) return;
     setOutputPreset(sg_outputUID, name);
     if (!name) return;
     // As a move to this output would leave it: the preset, then what is remembered for the output.

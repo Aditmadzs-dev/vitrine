@@ -97,17 +97,18 @@ static NSInteger choiceIndex(SGDSPRow *row) {
 }
 
 // The preset that the output playing now loads when audio moves to it, or None: the built-in ones, then the
-// user's. One of the user's with a built-in one's name is listed once, and is the one that loads.
+// user's. One of the user's with a built-in one's name is listed once, and is the one that loads. None is
+// index 0 whatever the presets are named, so one of the user's called None is a preset like any other.
 static SGDSPRow *presetRow(void) {
-    NSMutableOrderedSet<NSString *> *all = [NSMutableOrderedSet orderedSetWithObject:@"None"];
-    [all addObjectsFromArray:SGDSPBuiltInPresetNames()];
-    [all addObjectsFromArray:SGDSPUserPresetNames()];
-    [all removeObject:SGDSPBeforePresets];   // rewritten by the Presets page: not a preset to tie an output to
-    NSArray<NSString *> *names = all.array;
+    NSMutableOrderedSet<NSString *> *presets = [NSMutableOrderedSet orderedSetWithArray:SGDSPBuiltInPresetNames()];
+    [presets addObjectsFromArray:SGDSPUserPresetNames()];
+    [presets removeObject:SGDSPBeforePresets];   // rewritten by the Presets page: not a preset to tie an output to
+    NSArray<NSString *> *names = [@[@"None"] arrayByAddingObjectsFromArray:presets.array];
     SGDSPRow *r = choice(@"Preset for this output", nil, names);
     r.get = ^double {
-        NSUInteger index = [names indexOfObject:SGAutoEqOutputPreset() ?: @""];
-        return index == NSNotFound ? 0 : (double)index;
+        NSString *preset = SGAutoEqOutputPreset();
+        NSUInteger index = preset ? [presets indexOfObject:preset] : NSNotFound;
+        return index == NSNotFound ? 0 : (double)index + 1;
     };
     r.set = ^(double index) { SGAutoEqSetOutputPreset(index > 0 ? names[(NSUInteger)index] : nil); };
     return r;
@@ -495,12 +496,12 @@ static UIFont *tabular(UIFont *font) {
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(outputsChanged) name:SGAutoEqOutputsChangedNotification object:nil];
 }
 
-// Audio went to another output: its balance and its name replace the last one's, in Output control, the first
-// card, and Headphones names it.
+// Audio went to another output: its balance, its name and the preset it may have loaded replace the last
+// one's, so the switches, open cards and values are read again.
 - (void)outputsChanged {
     if (!self.isViewLoaded || !self.view.window) return;
-    [self.tableView reloadRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:2 inSection:0]] withRowAnimation:UITableViewRowAnimationNone];
-    [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:1] withRowAnimation:UITableViewRowAnimationNone];
+    [self readState];
+    [self.tableView reloadData];
 }
 
 // The libraries two of the effects run on, in the gray of a note with the names as links.

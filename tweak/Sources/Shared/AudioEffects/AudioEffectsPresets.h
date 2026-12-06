@@ -113,7 +113,8 @@ void SGAutoEqSetBalance(NSInteger percent);
 // The preset kept for the output playing now, nil for none. An entry whose preset was deleted or renamed
 // reads as none, and is removed at the next move to that output.
 NSString *SGAutoEqOutputPreset(void);
-// Keeps the preset `name` for the output playing now and loads it, which turns the master switch on as
-// any pick does; nil removes the entry and changes nothing else. SGAutoEqOutputChanged loads the preset of an
-// output it moves to, before it looks at that output's correction, and leaves the master switch as it was.
+// Keeps the preset `name` for the output playing now and loads it, leaving the master switch as it was and
+// saving what it replaces as SGDSPBeforePresets first; the output's own preset again does nothing, and nil
+// removes the entry and changes nothing else. SGAutoEqOutputChanged loads the preset of an output it moves
+// to the same way, before it looks at that output's correction.
 void SGAutoEqSetOutputPreset(NSString *name);

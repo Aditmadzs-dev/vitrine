@@ -24,7 +24,7 @@ static void tick(UITableViewCell *cell, BOOL on) {
 #pragma mark - presets
 
 // A pick replaces every effect's settings, so the first pick each time the page opens saves them first,
-// as one of the user's presets under this name, kept at the top of theirs: a tap on it puts them back.
+// as one of the user's presets named SGDSPBeforePresets, kept at the top of theirs: a tap on it puts them back.
 
 // The user's presets, the settings from before the last round of picks first.
 static NSArray<NSString *> *userPresetNames(void) {

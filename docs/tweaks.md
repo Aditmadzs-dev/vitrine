@@ -346,8 +346,10 @@ Shared:
                   check it.
                   An output can also keep a preset, built-in or one of the user's, by its name (spotifyglass.audioOutputPresets,
                   {UID: preset name}). It is picked in the "Preset for this output" row of the Audio effects page's Output
-                  control section, for the output playing now, and the pick loads at once. When audio moves to that output
-                  the preset loads again and replaces the effects' settings, edits made since included. It turns nothing
+                  control section, for the output playing now, and the pick loads at once; picking the preset the output
+                  already has does nothing. When audio moves to that output
+                  the preset loads again and replaces the effects' settings, edits made since included. Every such load
+                  first saves what it replaces as Before presets, as the Presets page does, so it can be undone. It turns nothing
                   on: with the master switch off it is loaded and not heard. The output's own remembered correction is
                   applied after it: a remembered correction replaces the preset's Graphic EQ, a remembered None turns the
                   Graphic EQ off, and an output with nothing remembered keeps the Graphic EQ of one of the user's presets (a built-in preset has none
