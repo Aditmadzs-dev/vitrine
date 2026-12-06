@@ -1,12 +1,44 @@
 #import <PhotosUI/PhotosUI.h>
 #import <ImageIO/ImageIO.h>
+#import <AVFoundation/AVFoundation.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import "Core/SGCore.h"
 #import "Core/SGGlass.h"
 #import "Settings/SGPageStyle.h"
 #import "SGRPhotoPick.h"
 
-// Off the main thread. Nil when the picture could not be read or written.
+static const NSTimeInterval kLongestClip = 60;
+
+// The newest pick, and the lock that orders a pick's write and a removal against the others.
+static NSUInteger newest;
+
+static NSArray<NSString *> *clipTypes(void) { return @[@"mov", @"mp4", @"m4v"]; }
+
+static NSURL *clipNamed(NSURL *still, NSString *type) {
+    return [still.URLByDeletingPathExtension URLByAppendingPathExtension:type];
+}
+
+NSURL *SGRClipBeside(NSURL *still) {
+    for (NSString *type in clipTypes()) {
+        NSURL *clip = clipNamed(still, type);
+        if ([NSFileManager.defaultManager fileExistsAtPath:clip.path]) return clip;
+    }
+    return nil;
+}
+
+static void removeClips(NSURL *still) {
+    for (NSString *type in clipTypes()) [NSFileManager.defaultManager removeItemAtURL:clipNamed(still, type) error:nil];
+}
+
+static BOOL saveJPEG(UIImage *image, NSURL *url) {
+    NSError *failure = nil;
+    if ([NSFileManager.defaultManager createDirectoryAtURL:url.URLByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:&failure]
+        && [UIImageJPEGRepresentation(image, 0.85) writeToURL:url options:NSDataWritingAtomic error:&failure]) return YES;
+    SGLog(@"redesign: photo not stored: %@", failure.localizedDescription);
+    return NO;
+}
+
+// Off the main thread. Nil when the picture could not be read or written. A picture replaces a video of the same name.
 static UIImage *store(NSURL *picked, NSURL *url, CGFloat longSide) {
     CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)picked, NULL);
     if (!source) return nil;
@@ -20,19 +52,80 @@ static UIImage *store(NSURL *picked, NSURL *url, CGFloat longSide) {
     if (!scaled) return nil;
     UIImage *image = [UIImage imageWithCGImage:scaled];
     CGImageRelease(scaled);
-    NSError *failure = nil;
-    if (![NSFileManager.defaultManager createDirectoryAtURL:url.URLByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:&failure]
-        || ![UIImageJPEGRepresentation(image, 0.85) writeToURL:url options:NSDataWritingAtomic error:&failure]) {
-        SGLog(@"redesign: photo not stored: %@", failure.localizedDescription);
+    if (!saveJPEG(image, url)) return nil;
+    removeClips(url);
+    return image;
+}
+
+// Off the main thread. Copies the video as it is beside `still` and writes its first frame, scaled like a photo, as `still`.
+// Nil when it could not be read or written, or when it is too long (`tooLong`).
+static UIImage *storeClip(NSURL *picked, NSURL *still, CGFloat longSide, NSURL **clip, BOOL *tooLong) {
+    NSString *type = picked.pathExtension.lowercaseString;
+    if (![clipTypes() containsObject:type]) {
+        SGLog(@"redesign: video type .%@ not kept", type);
         return nil;
     }
+    AVURLAsset *asset = [AVURLAsset URLAssetWithURL:picked options:nil];
+    dispatch_semaphore_t loaded = dispatch_semaphore_create(0);
+    [asset loadValuesAsynchronouslyForKeys:@[@"duration"] completionHandler:^{ dispatch_semaphore_signal(loaded); }];
+    dispatch_semaphore_wait(loaded, DISPATCH_TIME_FOREVER);
+    if (CMTimeGetSeconds(asset.duration) > kLongestClip) {
+        *tooLong = YES;
+        return nil;
+    }
+    AVAssetImageGenerator *generator = [AVAssetImageGenerator assetImageGeneratorWithAsset:asset];
+    generator.appliesPreferredTrackTransform = YES;
+    generator.maximumSize = CGSizeMake(longSide, longSide);
+    __block CGImageRef frame = NULL;
+    dispatch_semaphore_t generated = dispatch_semaphore_create(0);
+    [generator generateCGImageAsynchronouslyForTime:kCMTimeZero completionHandler:^(CGImageRef image, CMTime actual, NSError *error) {
+        frame = CGImageRetain(image);
+        dispatch_semaphore_signal(generated);
+    }];
+    dispatch_semaphore_wait(generated, DISPATCH_TIME_FOREVER);
+    if (!frame) return nil;
+    UIImage *image = [UIImage imageWithCGImage:frame];
+    CGImageRelease(frame);
+    NSFileManager *files = NSFileManager.defaultManager;
+    NSURL *final = clipNamed(still, type), *part = [still.URLByDeletingPathExtension URLByAppendingPathExtension:@"part"];
+    NSError *failure = nil;
+    [files createDirectoryAtURL:still.URLByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil];
+    [files removeItemAtURL:part error:nil];
+    if (![files copyItemAtURL:picked toURL:part error:&failure]) {
+        SGLog(@"redesign: video not stored: %@", failure.localizedDescription);
+        return nil;
+    }
+    removeClips(still);
+    if (![files moveItemAtURL:part toURL:final error:&failure]) {
+        SGLog(@"redesign: video not stored: %@", failure.localizedDescription);
+        return nil;
+    }
+    if (!saveJPEG(image, still)) {
+        [files removeItemAtURL:final error:nil];
+        return nil;
+    }
+    *clip = final;
     return image;
+}
+
+static void showTooLong(void) {
+    // The picker may still be going away, and nothing can be presented until it has.
+    id<UIViewControllerTransitionCoordinator> leaving = SGTopController().isBeingDismissed ? SGTopController().transitionCoordinator : nil;
+    if (leaving) {
+        [leaving animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) { showTooLong(); }];
+        return;
+    }
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Video too long" message:@"Pick a video of one minute or less." preferredStyle:UIAlertControllerStyleAlert];
+    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+    SGPresentDark(alert);
+    [SGTopController() presentViewController:alert animated:YES completion:nil];
 }
 
 @interface SGRPhotoPicker : NSObject <PHPickerViewControllerDelegate>
 @property (nonatomic, copy) NSURL *destination;
 @property (nonatomic) CGFloat longSide;
-@property (nonatomic, copy) void (^done)(UIImage *image);
+@property (nonatomic) BOOL video;
+@property (nonatomic, copy) void (^done)(UIImage *image, NSURL *clip);
 @end
 
 @implementation SGRPhotoPicker
@@ -43,41 +136,63 @@ static UIImage *store(NSURL *picked, NSURL *url, CGFloat longSide) {
     if (!provider) return;
     NSURL *destination = self.destination;
     CGFloat longSide = self.longSide;
-    void (^done)(UIImage *) = self.done;
-    static NSUInteger newest;
+    BOOL video = self.video;
+    void (^done)(UIImage *, NSURL *) = self.done;
     NSUInteger pick;
     @synchronized(SGRPhotoPicker.class) { pick = ++newest; }
     // The file is there only inside the handler, which runs off the main thread.
-    [provider loadFileRepresentationForTypeIdentifier:UTTypeImage.identifier completionHandler:^(NSURL *file, NSError *error) {
+    [provider loadFileRepresentationForTypeIdentifier:(video ? UTTypeMovie : UTTypeImage).identifier completionHandler:^(NSURL *file, NSError *error) {
         UIImage *image = nil;
-        BOOL stale;
+        NSURL *clip = nil;
+        BOOL stale, tooLong = NO;
         @synchronized(SGRPhotoPicker.class) {
             stale = pick != newest;
-            if (!stale && file) image = store(file, destination, longSide);
+            if (!stale && file) image = video ? storeClip(file, destination, longSide, &clip, &tooLong) : store(file, destination, longSide);
         }
         if (stale) return;
-        if (!image) SGLog(@"redesign: photo not read: %@", error.localizedDescription);
+        if (!image && !tooLong) SGLog(@"redesign: photo not read: %@", error.localizedDescription);
         dispatch_async(dispatch_get_main_queue(), ^{
+            if (tooLong) return showTooLong();
             if (!image) return;
             @synchronized(SGRPhotoPicker.class) { if (pick != newest) return; }
-            done(image);
+            done(image, clip);
         });
     }];
 }
 
 @end
 
-void SGRPickPhoto(NSURL *destination, CGFloat longSide, void (^done)(UIImage *image)) {
+static void present(NSURL *destination, CGFloat longSide, BOOL video, void (^done)(UIImage *image, NSURL *clip)) {
     static SGRPhotoPicker *delegate;
     if (!delegate) delegate = [SGRPhotoPicker new];
     PHPickerConfiguration *configuration = [PHPickerConfiguration new];
-    configuration.filter = PHPickerFilter.imagesFilter;
+    configuration.filter = video ? PHPickerFilter.videosFilter : PHPickerFilter.imagesFilter;
     configuration.selectionLimit = 1;
     PHPickerViewController *picker = [[PHPickerViewController alloc] initWithConfiguration:configuration];
     delegate.destination = destination;
     delegate.longSide = longSide;
+    delegate.video = video;
     delegate.done = done;
     picker.delegate = delegate;
     SGPresentDark(picker);
     [SGTopController() presentViewController:picker animated:YES completion:nil];
+}
+
+void SGRPickPhoto(NSURL *destination, CGFloat longSide, void (^done)(UIImage *image)) {
+    present(destination, longSide, NO, ^(UIImage *image, NSURL *clip) { done(image); });
+}
+
+void SGRPickVideo(NSURL *destination, CGFloat longSide, void (^done)(UIImage *still, NSURL *clip)) {
+    present(destination, longSide, YES, done);
+}
+
+// Off the main thread, in the order of the picks' writes.
+void SGRRemovePhoto(NSURL *still) {
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        @synchronized(SGRPhotoPicker.class) {
+            NSError *failure = nil;
+            if (![NSFileManager.defaultManager removeItemAtURL:still error:&failure]) SGLog(@"redesign: photo not removed: %@", failure.localizedDescription);
+            removeClips(still);
+        }
+    });
 }

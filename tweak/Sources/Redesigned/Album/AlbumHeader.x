@@ -144,7 +144,8 @@ static void watch(UIView *view, const void *key, void (^laidOut)(UIView *view)) 
 @implementation SGRAlbumHero {
     CALayer *_shadow;   // under the square, which clips and so cannot cast its own; beside the masked content
     __weak UIImageView *_cover;
-    UIImage *_own;   // the album's own picture, nil without one
+    UIImage *_own;   // the album's own picture, or the first frame of its own video; nil without one
+    NSURL *_clip;   // the album's own video, nil without one
     BOOL _ownLoading;   // its file is there and being decoded: no animated cover is fetched meanwhile
     UIView *_extension;   // iOS 26's UIBackgroundExtensionView around the picture, nil before it
     NSString *_motionAlbum;
@@ -202,27 +203,30 @@ static void *kReadyContext = &kReadyContext;
     if (!SGRAlbumHasCover(albumID)) return;
     _ownLoading = YES;
     __weak SGRAlbumHero *weakSelf = self;
-    SGRAlbumLoadCover(albumID, ^(UIImage *image) {
+    SGRAlbumLoadCover(albumID, ^(UIImage *image, NSURL *clip) {
         SGRAlbumHero *hero = weakSelf;
         if (!hero) return;
         // A file that cannot be read leaves Spotify's cover, and its animated one at the header's next pass.
         hero->_ownLoading = NO;
-        if (image && !hero->_own) [hero setOwn:image];
+        if (image && !hero->_own) [hero setOwn:image clip:clip];
     });
 }
 
-// nil puts Spotify's cover back. The animated cover would show over the picture, so an own picture has none.
-- (void)setOwn:(UIImage *)image {
+// nil puts Spotify's cover back. Apple's animated cover would show over the picture, so an own picture has none; an own
+// video goes through the same player, under the same gates (sgr_updateMotion) and the switch for animated covers.
+- (void)setOwn:(UIImage *)image clip:(NSURL *)clip {
     _own = image;
+    _clip = image ? clip : nil;
     // Without the picture the header's next pass may fetch the animated cover again.
     if (!image) _motionAlbum = nil;
-    if (image && _motion) {
+    if (_motion) {
         [_player pause];
         _player = nil;
         _looper = nil;
         [self sgr_dropMotion];
     }
     [self takeCover:_cover late:NO];
+    if (_clip && SGEnabled(SGRKeyAlbumMotion)) [self showMotion:_clip];
 }
 
 - (UIContextMenuConfiguration *)contextMenuInteraction:(UIContextMenuInteraction *)interaction configurationForMenuAtLocation:(CGPoint)location {
@@ -234,12 +238,16 @@ static void *kReadyContext = &kReadyContext;
     return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:nil actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggested) {
         NSMutableArray<UIMenuElement *> *actions = [NSMutableArray arrayWithObject:
             [UIAction actionWithTitle:@"Choose picture" image:[UIImage systemImageNamed:@"photo"] identifier:nil handler:^(UIAction *action) {
-                SGRAlbumPickCover(albumID, ^(UIImage *image) { [weakSelf setOwn:image]; });
+                SGRAlbumPickCover(albumID, ^(UIImage *image) { [weakSelf setOwn:image clip:nil]; });
             }]];
+        [actions addObject:[UIAction actionWithTitle:@"Choose video" image:[UIImage systemImageNamed:@"video"] identifier:nil handler:^(UIAction *action) {
+            SGRAlbumPickClip(albumID, ^(UIImage *still, NSURL *clip) { [weakSelf setOwn:still clip:clip]; });
+        }]];
         if (SGRAlbumHasCover(albumID)) {
-            UIAction *remove = [UIAction actionWithTitle:@"Remove picture" image:[UIImage systemImageNamed:@"trash"] identifier:nil handler:^(UIAction *action) {
+            SGRAlbumHero *hero = weakSelf;
+            UIAction *remove = [UIAction actionWithTitle:hero && hero->_clip ? @"Remove video" : @"Remove picture" image:[UIImage systemImageNamed:@"trash"] identifier:nil handler:^(UIAction *action) {
                 SGRAlbumRemoveCover(albumID);
-                [weakSelf setOwn:nil];
+                [weakSelf setOwn:nil clip:nil];
             }];
             remove.attributes = UIMenuElementAttributesDestructive;
             [actions addObject:remove];
