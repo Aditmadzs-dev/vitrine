@@ -7,8 +7,9 @@ simulator build (`sim-build.sh`) both run it.
 - Square, 1024 × 1024, no transparency.
 - `NAME` is letters, digits, `_` and `-`. An `_` shows as a space in the list.
 
-`Vitrine.png` is drawn by `source/reeded-light.html` (the idea is in `source/reeded-light.md`). Open the
-page to try other seeds and settings, or render one headless at 1024 × 1024:
+`Vitrine.png` is colored light seen through ribbed glass, drawn by `source/reeded-light.html` (the idea is
+in `source/reeded-light.md`) with seed 7. Open the page to try other seeds and settings, or render one
+headless at 1024 × 1024 from the repository's root:
 
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
       --window-size=1024,1024 --virtual-time-budget=60000 --screenshot=icons/Vitrine.png \
