@@ -149,6 +149,33 @@ int main(void) {
         SGAutoEqSetOutputPreset(builtIn);
         check([SGAutoEqOutputPreset() isEqualToString:builtIn], @"a built-in preset is kept for an output too");
 
+        // The Graphic EQ after a preset loads on an output with no correction remembered: one of the user's keeps
+        // its own, a built-in one leaves the last output's to be taken off.
+        clearDefaults();
+        SGAutoEqOutputChanged(kSony, @"WH-1000XM5");
+        SGAutoEqApplyText(@"mine/curve", kSonyLine);
+        SGDSPSaveUserPreset(@"Curve");
+        SGAutoEqOutputChanged(kAirPods, @"AirPods Pro");
+        SGAutoEqApplyText(@"crinacle/AirPods%20Pro", kLine);
+        SGAutoEqRememberOutput(YES);
+        SGAutoEqOutputChanged(kSpeaker, @"Speaker");
+        SGAutoEqSetOutputPreset(@"Curve");
+        SGAutoEqOutputChanged(kAirPods, @"AirPods Pro");
+        SGAutoEqOutputChanged(kSpeaker, @"Speaker");
+        check([playing() isEqualToString:@"mine/curve"], [NSString stringWithFormat:@"the user's preset keeps its own Graphic EQ (%@)", playing()]);
+        SGAutoEqSetOutputPreset(builtIn);
+        SGAutoEqOutputChanged(kAirPods, @"AirPods Pro");
+        SGAutoEqOutputChanged(kSpeaker, @"Speaker");
+        check([playing() isEqualToString:@"off"], [NSString stringWithFormat:@"after a built-in preset the AirPods' correction is off (%@)", playing()]);
+
+        // A pick on an output with a remembered correction leaves that correction on, as a move to it does.
+        SGAutoEqOutputChanged(kAirPods, @"AirPods Pro");
+        SGAutoEqSetOutputPreset(@"Curve");
+        check([playing() isEqualToString:@"crinacle/AirPods%20Pro"], [NSString stringWithFormat:@"a preset picked on a remembered output keeps its correction (%@)", playing()]);
+        SGAutoEqOutputChanged(kSpeaker, @"Speaker");
+        SGAutoEqOutputChanged(kAirPods, @"AirPods Pro");
+        check([playing() isEqualToString:@"crinacle/AirPods%20Pro"], [NSString stringWithFormat:@"and after a move back (%@)", playing()]);
+
         clearDefaults();
         printf("%d failed\n", failures);
     }

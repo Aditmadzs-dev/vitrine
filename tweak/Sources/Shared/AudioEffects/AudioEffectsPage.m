@@ -102,6 +102,7 @@ static SGDSPRow *presetRow(void) {
     NSMutableOrderedSet<NSString *> *all = [NSMutableOrderedSet orderedSetWithObject:@"None"];
     [all addObjectsFromArray:SGDSPBuiltInPresetNames()];
     [all addObjectsFromArray:SGDSPUserPresetNames()];
+    [all removeObject:SGDSPBeforePresets];   // rewritten by the Presets page: not a preset to tie an output to
     NSArray<NSString *> *names = all.array;
     SGDSPRow *r = choice(@"Preset for this output", nil, names);
     r.get = ^double {

@@ -21,6 +21,8 @@ NSString *SGDSPBuiltInPresetDetail(NSInteger index);   // the effects it turns o
 void SGDSPLoadBuiltInPreset(NSInteger index);
 
 // A user's preset is everything: every spotifyglass.dsp.* key but the master switch, Graphic EQ included.
+// The user's preset that the Presets page writes before the first pick of each visit, so it changes over time.
+#define SGDSPBeforePresets @"Before presets"
 NSArray<NSString *> *SGDSPUserPresetNames(void);   // sorted
 void SGDSPSaveUserPreset(NSString *name);          // replaces one of the same name
 BOOL SGDSPLoadUserPreset(NSString *name);
@@ -108,8 +110,8 @@ void SGAutoEqSetBalance(NSInteger percent);
 // The UID of the output audio last went to, kept over launches so a launch on the same output loads nothing.
 #define SGKeyDSPOutputLast       @"spotifyglass.audioOutputLast"
 
-// The preset kept for the output playing now, nil for none. An entry whose preset was deleted or renamed is
-// removed here, so it reads as none.
+// The preset kept for the output playing now, nil for none. An entry whose preset was deleted or renamed
+// reads as none, and is removed at the next move to that output.
 NSString *SGAutoEqOutputPreset(void);
 // Keeps the preset `name` for the output playing now and loads it, which turns the master switch on as
 // any pick does; nil removes the entry and changes nothing else. SGAutoEqOutputChanged loads the preset of an

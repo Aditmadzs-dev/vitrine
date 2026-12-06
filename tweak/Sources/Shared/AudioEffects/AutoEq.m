@@ -190,22 +190,54 @@ static void publishBalance(void) {
     SGDSPApply(SGKeyDSP);
 }
 
-// One of the user's presets, or the built-in one of that name. Either turns the master switch on.
-static void loadPreset(NSString *name) {
-    if (SGDSPLoadUserPreset(name)) return;
-    NSUInteger index = [SGDSPBuiltInPresetNames() indexOfObject:name];
-    if (index != NSNotFound) SGDSPLoadBuiltInPreset((NSInteger)index);
+// What is remembered for the output goes on: its correction, or none. NO when nothing is remembered for it.
+static BOOL applyRemembered(NSString *uid) {
+    NSDictionary *entry = outputs()[uid];
+    if (!entry) return NO;
+    if (![entry[@"name"] isEqual:sg_outputName]) {
+        NSMutableDictionary *renamed = [entry mutableCopy];
+        renamed[@"name"] = sg_outputName;
+        setOutput(uid, renamed);
+    }
+    NSString *path = entry[@"path"], *nodes = entry[@"nodes"];
+    if (path.length && nodes.length) {
+        SGDSPSetString(SGKeyDSPGraphicEqNodes, nodes);
+        SGDSPSetString(SGKeyDSPGraphicEqHeadphone, path);
+        SGDSPSetSwitch(SGKeyDSPGraphicEq, YES);
+        SGLog(@"autoeq: %@ connected, its correction %@ on%@", sg_outputName, SGAutoEqNameOf(path), SGDSPSwitch(SGKeyDSP) ? @"" : @" (Audio effects are off)");
+    } else {
+        takeOff();
+        SGLog(@"autoeq: %@ connected, None remembered for it", sg_outputName);
+    }
+    setFollowed(uid);
+    return YES;
 }
 
-// The preset kept for the output, or nil; a name that is no longer a preset is dropped.
-static NSString *outputPreset(NSString *uid) {
+// Loads one of the user's presets, or the built-in one of that name; either turns the master switch on.
+// YES when it was the user's, which holds a Graphic EQ of its own.
+static BOOL loadPreset(NSString *name) {
+    if (SGDSPLoadUserPreset(name)) return YES;
+    NSUInteger index = [SGDSPBuiltInPresetNames() indexOfObject:name];
+    if (index != NSNotFound) SGDSPLoadBuiltInPreset((NSInteger)index);
+    return NO;
+}
+
+static NSDictionary *outputPresets(void) {
     id all = [NSUserDefaults.standardUserDefaults objectForKey:SGKeyDSPOutputPresets];
-    NSString *name = [all isKindOfClass:NSDictionary.class] && uid ? all[uid] : nil;
-    if (!name || [SGDSPUserPresetNames() containsObject:name] || [SGDSPBuiltInPresetNames() containsObject:name]) return name;
-    NSMutableDictionary *kept = [all mutableCopy];
-    [kept removeObjectForKey:uid];
-    [NSUserDefaults.standardUserDefaults setObject:kept forKey:SGKeyDSPOutputPresets];
-    return nil;
+    return [all isKindOfClass:NSDictionary.class] ? all : @{};
+}
+
+// The preset kept for the output, or nil, also when its name is no longer a preset.
+static NSString *outputPreset(NSString *uid) {
+    NSString *name = uid ? outputPresets()[uid] : nil;
+    if ([name isEqual:SGDSPBeforePresets]) return nil;   // rewritten by the Presets page, never offered
+    return [SGDSPUserPresetNames() containsObject:name] || [SGDSPBuiltInPresetNames() containsObject:name] ? name : nil;
+}
+
+static void setOutputPreset(NSString *uid, NSString *name) {
+    NSMutableDictionary *all = [outputPresets() mutableCopy];
+    all[uid] = name;   // nil removes it
+    [NSUserDefaults.standardUserDefaults setObject:all forKey:SGKeyDSPOutputPresets];
 }
 
 NSString *SGAutoEqOutputPreset(void) {
@@ -214,15 +246,12 @@ NSString *SGAutoEqOutputPreset(void) {
 
 void SGAutoEqSetOutputPreset(NSString *name) {
     if (!sg_outputUID.length) return;
-    id stored = [NSUserDefaults.standardUserDefaults objectForKey:SGKeyDSPOutputPresets];
-    NSMutableDictionary *all = [stored isKindOfClass:NSDictionary.class] ? [stored mutableCopy] : [NSMutableDictionary dictionary];
-    if (name) all[sg_outputUID] = name;
-    else [all removeObjectForKey:sg_outputUID];
-    [NSUserDefaults.standardUserDefaults setObject:all forKey:SGKeyDSPOutputPresets];
+    setOutputPreset(sg_outputUID, name);
     if (!name) return;
+    // As a move to this output would leave it: the preset, then what is remembered for the output.
     loadPreset(name);
-    // One of the user's presets brought a Graphic EQ of its own: it is now this output's remembered pick.
-    rememberPick();
+    applyRemembered(sg_outputUID);
+    changed();
 }
 
 void SGAutoEqOutputChanged(NSString *uid, NSString *name) {
@@ -234,35 +263,20 @@ void SGAutoEqOutputChanged(NSString *uid, NSString *name) {
     // The preset first: a correction remembered for this output then wins for the Graphic EQ. Not at a launch
     // on the output Spotify was last on: that is no move, and a load would undo what was changed since.
     NSUserDefaults *store = NSUserDefaults.standardUserDefaults;
-    NSString *preset = [uid isEqualToString:[store stringForKey:SGKeyDSPOutputLast]] ? nil : outputPreset(uid);
+    BOOL moved = ![uid isEqualToString:[store stringForKey:SGKeyDSPOutputLast]];
     [store setObject:uid forKey:SGKeyDSPOutputLast];
+    NSString *preset = moved ? outputPreset(uid) : nil;
+    // An entry whose preset was deleted or renamed goes.
+    if (!preset && outputPresets()[uid] && !outputPreset(uid)) setOutputPreset(uid, nil);
     // One of the user's presets holds a Graphic EQ of its own; a built-in one leaves the Graphic EQ as it is.
-    BOOL own = preset && [SGDSPUserPresetNames() containsObject:preset];
+    BOOL own = NO;
     if (preset) {
         BOOL on = SGDSPSwitch(SGKeyDSP);
-        loadPreset(preset);
+        own = loadPreset(preset);
         if (!on) SGDSPSetSwitch(SGKeyDSP, NO);   // loading turns the effects on; a route change never does
         SGLog(@"autoeq: %@ connected, its preset %@ loaded", sg_outputName, preset);
     }
-    NSDictionary *entry = outputs()[uid];
-    if (entry) {
-        if (![entry[@"name"] isEqual:sg_outputName]) {
-            NSMutableDictionary *renamed = [entry mutableCopy];
-            renamed[@"name"] = sg_outputName;
-            setOutput(uid, renamed);
-        }
-        NSString *path = entry[@"path"], *nodes = entry[@"nodes"];
-        if (path.length && nodes.length) {
-            SGDSPSetString(SGKeyDSPGraphicEqNodes, nodes);
-            SGDSPSetString(SGKeyDSPGraphicEqHeadphone, path);
-            SGDSPSetSwitch(SGKeyDSPGraphicEq, YES);
-            SGLog(@"autoeq: %@ connected, its correction %@ on%@", sg_outputName, SGAutoEqNameOf(path), SGDSPSwitch(SGKeyDSP) ? @"" : @" (Audio effects are off)");
-        } else {
-            takeOff();
-            SGLog(@"autoeq: %@ connected, None remembered for it", sg_outputName);
-        }
-        setFollowed(uid);
-    } else if (followed().length) {
+    if (!applyRemembered(uid) && followed().length) {
         // The correction came on for another output; this one has none. One of the user's presets just loaded
         // replaced it, and its own Graphic EQ is not to be taken off.
         if (!own) {
