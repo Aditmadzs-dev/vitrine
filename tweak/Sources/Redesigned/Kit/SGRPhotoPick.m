@@ -9,8 +9,19 @@
 
 static const NSTimeInterval kLongestClip = 60;
 
-// The newest pick, and the lock that orders a pick's write and a removal against the others.
-static NSUInteger newest;
+// A picture of more pixels is refused before it is decoded: ImageIO decodes some formats (PNG) whole before scaling.
+static const CGFloat kMostPixels = 100e6;
+
+// The newest pick of each destination, by its path. Taken under the lock, which also covers the file swap and a removal.
+static NSMutableDictionary<NSString *, NSNumber *> *newest;
+
+// Under the lock.
+static NSUInteger bump(NSURL *destination) {
+    if (!newest) newest = [NSMutableDictionary new];
+    NSUInteger pick = newest[destination.path].unsignedIntegerValue + 1;
+    newest[destination.path] = @(pick);
+    return pick;
+}
 
 static NSArray<NSString *> *clipTypes(void) { return @[@"mov", @"mp4", @"m4v"]; }
 
@@ -38,22 +49,59 @@ static BOOL saveJPEG(UIImage *image, NSURL *url) {
     return NO;
 }
 
-// Off the main thread. Nil when the picture could not be read or written. A picture replaces a video of the same name.
-static UIImage *store(NSURL *picked, NSURL *url, CGFloat longSide) {
+// The longest side, in pixels, a picture of `properties` needs to aspect-fill `fill` pixels, at most `cap`: a picture
+// wider than `fill` needs its short side at fill's height.
+static CGFloat fillSide(NSDictionary *properties, CGSize fill, CGFloat cap) {
+    CGFloat width = [properties[(id)kCGImagePropertyPixelWidth] doubleValue], height = [properties[(id)kCGImagePropertyPixelHeight] doubleValue];
+    if (width <= 0 || height <= 0) return cap;
+    // Orientations 5 to 8 turn the picture a quarter.
+    if ([properties[(id)kCGImagePropertyOrientation] intValue] >= 5) {
+        CGFloat turned = width;
+        width = height;
+        height = turned;
+    }
+    CGFloat scale = MAX(fill.width / width, fill.height / height);
+    return MIN(MAX(width, height) * scale, cap);
+}
+
+// Off the main thread: the picture is read from its file already scaled down (a 48 MP photo decoded whole is about
+// 190 MB), turned upright, and written as a JPEG to *written, a file of its own beside `destination`. Nil when it
+// could not be read or written.
+static UIImage *scale(NSURL *picked, NSURL *destination, CGSize fill, CGFloat cap, NSURL **written) {
     CGImageSourceRef source = CGImageSourceCreateWithURL((__bridge CFURLRef)picked, NULL);
-    if (!source) return nil;
+    if (!source) {
+        SGLog(@"redesign: photo not read");
+        return nil;
+    }
+    NSDictionary *properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0, NULL));
+    CGFloat pixels = [properties[(id)kCGImagePropertyPixelWidth] doubleValue] * [properties[(id)kCGImagePropertyPixelHeight] doubleValue];
+    if (pixels > kMostPixels) {
+        CFRelease(source);
+        SGLog(@"redesign: photo of %.0f MP not decoded, more than %.0f MP", pixels / 1e6, kMostPixels / 1e6);
+        return nil;
+    }
     NSDictionary *options = @{
         (id)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
         (id)kCGImageSourceCreateThumbnailWithTransform: @YES,
-        (id)kCGImageSourceThumbnailMaxPixelSize: @(longSide),
+        (id)kCGImageSourceThumbnailMaxPixelSize: @(fillSide(properties, fill, cap)),
     };
     CGImageRef scaled = CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)options);
     CFRelease(source);
-    if (!scaled) return nil;
+    if (!scaled) {
+        SGLog(@"redesign: photo not decoded");
+        return nil;
+    }
     UIImage *image = [UIImage imageWithCGImage:scaled];
     CGImageRelease(scaled);
-    if (!saveJPEG(image, url)) return nil;
-    removeClips(url);
+    NSURL *folder = destination.URLByDeletingLastPathComponent;
+    NSURL *url = [folder URLByAppendingPathComponent:[NSUUID.UUID.UUIDString stringByAppendingPathExtension:@"part"]];
+    NSError *failure = nil;
+    if (![NSFileManager.defaultManager createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:&failure]
+        || ![UIImageJPEGRepresentation(image, 0.85) writeToURL:url options:0 error:&failure]) {
+        SGLog(@"redesign: photo not stored: %@", failure.localizedDescription);
+        return nil;
+    }
+    *written = url;
     return image;
 }
 
@@ -123,6 +171,7 @@ static void showTooLong(void) {
 
 @interface SGRPhotoPicker : NSObject <PHPickerViewControllerDelegate>
 @property (nonatomic, copy) NSURL *destination;
+@property (nonatomic) CGSize fill;
 @property (nonatomic) CGFloat longSide;
 @property (nonatomic) BOOL video;
 @property (nonatomic, copy) void (^done)(UIImage *image, NSURL *clip);
@@ -135,26 +184,50 @@ static void showTooLong(void) {
     NSItemProvider *provider = results.firstObject.itemProvider;
     if (!provider) return;
     NSURL *destination = self.destination;
+    CGSize fill = self.fill;
     CGFloat longSide = self.longSide;
     BOOL video = self.video;
     void (^done)(UIImage *, NSURL *) = self.done;
     NSUInteger pick;
-    @synchronized(SGRPhotoPicker.class) { pick = ++newest; }
+    @synchronized(SGRPhotoPicker.class) { pick = bump(destination); }
     // The file is there only inside the handler, which runs off the main thread.
     [provider loadFileRepresentationForTypeIdentifier:(video ? UTTypeMovie : UTTypeImage).identifier completionHandler:^(NSURL *file, NSError *error) {
+        if (!file) {
+            SGLog(@"redesign: photo not read: %@", error.localizedDescription);
+            return;
+        }
         UIImage *image = nil;
         NSURL *clip = nil;
         BOOL stale, tooLong = NO;
-        @synchronized(SGRPhotoPicker.class) {
-            stale = pick != newest;
-            if (!stale && file) image = video ? storeClip(file, destination, longSide, &clip, &tooLong) : store(file, destination, longSide);
+        if (video) {
+            @synchronized(SGRPhotoPicker.class) {
+                stale = pick != newest[destination.path].unsignedIntegerValue;
+                if (!stale) image = storeClip(file, destination, longSide, &clip, &tooLong);
+            }
+            if (stale) return;
+        } else {
+            // The picture is scaled and written before the lock, which covers only the count and the file swap, so a
+            // second pick never waits on a decode.
+            NSURL *written = nil;
+            image = scale(file, destination, fill, longSide, &written);
+            if (!image) return;
+            int failure = 0;
+            @synchronized(SGRPhotoPicker.class) {
+                stale = pick != newest[destination.path].unsignedIntegerValue;
+                if (!stale && rename(written.fileSystemRepresentation, destination.fileSystemRepresentation) != 0) failure = errno;
+                // A picture replaces a video of the same name.
+                if (!stale && !failure) removeClips(destination);
+            }
+            if (stale || failure) {
+                if (failure) SGLog(@"redesign: photo not stored: %s", strerror(failure));
+                [NSFileManager.defaultManager removeItemAtURL:written error:nil];
+                return;
+            }
         }
-        if (stale) return;
-        if (!image && !tooLong) SGLog(@"redesign: photo not read: %@", error.localizedDescription);
         dispatch_async(dispatch_get_main_queue(), ^{
             if (tooLong) return showTooLong();
             if (!image) return;
-            @synchronized(SGRPhotoPicker.class) { if (pick != newest) return; }
+            @synchronized(SGRPhotoPicker.class) { if (pick != newest[destination.path].unsignedIntegerValue) return; }
             done(image, clip);
         });
     }];
@@ -162,7 +235,7 @@ static void showTooLong(void) {
 
 @end
 
-static void present(NSURL *destination, CGFloat longSide, BOOL video, void (^done)(UIImage *image, NSURL *clip)) {
+static void present(NSURL *destination, CGSize fill, CGFloat longSide, BOOL video, void (^done)(UIImage *image, NSURL *clip)) {
     static SGRPhotoPicker *delegate;
     if (!delegate) delegate = [SGRPhotoPicker new];
     PHPickerConfiguration *configuration = [PHPickerConfiguration new];
@@ -170,6 +243,7 @@ static void present(NSURL *destination, CGFloat longSide, BOOL video, void (^don
     configuration.selectionLimit = 1;
     PHPickerViewController *picker = [[PHPickerViewController alloc] initWithConfiguration:configuration];
     delegate.destination = destination;
+    delegate.fill = fill;
     delegate.longSide = longSide;
     delegate.video = video;
     delegate.done = done;
@@ -178,21 +252,28 @@ static void present(NSURL *destination, CGFloat longSide, BOOL video, void (^don
     [SGTopController() presentViewController:picker animated:YES completion:nil];
 }
 
+void SGRPickPhotoToFill(NSURL *destination, CGSize fill, CGFloat longSide, void (^done)(UIImage *image)) {
+    present(destination, fill, longSide, NO, ^(UIImage *image, NSURL *clip) { done(image); });
+}
+
+// A square of `longSide` is filled by the picture at `longSide`, whatever its shape.
 void SGRPickPhoto(NSURL *destination, CGFloat longSide, void (^done)(UIImage *image)) {
-    present(destination, longSide, NO, ^(UIImage *image, NSURL *clip) { done(image); });
+    SGRPickPhotoToFill(destination, CGSizeMake(longSide, longSide), longSide, done);
 }
 
 void SGRPickVideo(NSURL *destination, CGFloat longSide, void (^done)(UIImage *still, NSURL *clip)) {
-    present(destination, longSide, YES, done);
+    present(destination, CGSizeMake(longSide, longSide), longSide, YES, done);
 }
 
-// Off the main thread, in the order of the picks' writes.
-void SGRRemovePhoto(NSURL *still) {
-    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        @synchronized(SGRPhotoPicker.class) {
-            NSError *failure = nil;
-            if (![NSFileManager.defaultManager removeItemAtURL:still error:&failure]) SGLog(@"redesign: photo not removed: %@", failure.localizedDescription);
-            removeClips(still);
-        }
-    });
+// A removal drops a pick of the same destination that has not been swapped in yet, so it cannot bring the picture back.
+// The lock covers only the count and the unlinks.
+void SGRRemovePhoto(NSURL *destination) {
+    NSError *failure = nil;
+    BOOL removed;
+    @synchronized(SGRPhotoPicker.class) {
+        bump(destination);
+        removed = [NSFileManager.defaultManager removeItemAtURL:destination error:&failure];
+        removeClips(destination);
+    }
+    if (!removed) SGLog(@"redesign: photo not removed: %@", failure.localizedDescription);
 }

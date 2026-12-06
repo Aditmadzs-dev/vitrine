@@ -147,6 +147,7 @@ static void watch(UIView *view, const void *key, void (^laidOut)(UIView *view)) 
     UIImage *_own;   // the album's own picture, or the first frame of its own video; nil without one
     NSURL *_clip;   // the album's own video, nil without one
     BOOL _ownLoading;   // its file is there and being decoded: no animated cover is fetched meanwhile
+    NSUInteger _ownGeneration;   // counts setOwn:, so a decode that finishes after a pick or a removal is dropped
     UIView *_extension;   // iOS 26's UIBackgroundExtensionView around the picture, nil before it
     NSString *_motionAlbum;
     AVPlayerLayer *_motion;
@@ -196,25 +197,78 @@ static void *kReadyContext = &kReadyContext;
     return self;
 }
 
+- (CGRect)accessibilityFrame {
+    return UIAccessibilityConvertFrameToScreenCoordinates(_picture.bounds, _picture);
+}
+
+- (NSArray<UIAccessibilityCustomAction *> *)accessibilityCustomActions {
+    if (!_albumID) return nil;
+    __weak SGRAlbumHero *weakSelf = self;
+    NSMutableArray<UIAccessibilityCustomAction *> *actions = [NSMutableArray arrayWithObject:
+        [[UIAccessibilityCustomAction alloc] initWithName:@"Choose picture" actionHandler:^BOOL(UIAccessibilityCustomAction *action) {
+            [weakSelf sgr_choosePicture];
+            return YES;
+        }]];
+    [actions addObject:[[UIAccessibilityCustomAction alloc] initWithName:@"Choose video" actionHandler:^BOOL(UIAccessibilityCustomAction *action) {
+        [weakSelf sgr_chooseVideo];
+        return YES;
+    }]];
+    if (SGRAlbumHasCover(_albumID)) {
+        [actions addObject:[[UIAccessibilityCustomAction alloc] initWithName:[self sgr_removeTitle] actionHandler:^BOOL(UIAccessibilityCustomAction *action) {
+            [weakSelf sgr_removePicture];
+            return YES;
+        }]];
+    }
+    return actions;
+}
+
+- (void)sgr_choosePicture {
+    __weak SGRAlbumHero *weakSelf = self;
+    SGRAlbumPickCover(_albumID, ^(UIImage *image) { [weakSelf setOwn:image clip:nil]; });
+}
+
+- (void)sgr_chooseVideo {
+    __weak SGRAlbumHero *weakSelf = self;
+    SGRAlbumPickClip(_albumID, ^(UIImage *still, NSURL *clip) { [weakSelf setOwn:still clip:clip]; });
+}
+
+- (NSString *)sgr_removeTitle {
+    return _clip ? @"Remove video" : @"Remove picture";
+}
+
+- (void)sgr_removePicture {
+    SGRAlbumRemoveCover(_albumID);
+    [self setOwn:nil clip:nil];
+}
+
 - (void)setAlbumID:(NSString *)albumID {
     if (!albumID || [albumID isEqualToString:_albumID]) return;
     _albumID = [albumID copy];
+    // Spotify's cover is concealed, so VoiceOver gets the hero as the album's cover, with the menu's actions. A
+    // podcast episode, which shares the header, has no album id and no element.
+    self.accessibilityElementsHidden = NO;
+    self.isAccessibilityElement = YES;
+    self.accessibilityLabel = @"Album cover";
+    self.accessibilityTraits = UIAccessibilityTraitImage;
     // Most albums have no picture of their own: one stat, and nothing is dispatched.
     if (!SGRAlbumHasCover(albumID)) return;
     _ownLoading = YES;
+    NSUInteger generation = _ownGeneration;
     __weak SGRAlbumHero *weakSelf = self;
     SGRAlbumLoadCover(albumID, ^(UIImage *image, NSURL *clip) {
         SGRAlbumHero *hero = weakSelf;
         if (!hero) return;
-        // A file that cannot be read leaves Spotify's cover, and its animated one at the header's next pass.
+        // A file that cannot be read leaves Spotify's cover, and its animated one at the header's next pass. A pick or
+        // a removal made meanwhile is newer.
         hero->_ownLoading = NO;
-        if (image && !hero->_own) [hero setOwn:image clip:clip];
+        if (image && hero->_ownGeneration == generation) [hero setOwn:image clip:clip];
     });
 }
 
 // nil puts Spotify's cover back. Apple's animated cover would show over the picture, so an own picture has none; an own
 // video goes through the same player, under the same gates (sgr_updateMotion) and the switch for animated covers.
 - (void)setOwn:(UIImage *)image clip:(NSURL *)clip {
+    _ownGeneration++;
     _own = image;
     _clip = image ? clip : nil;
     // Without the picture the header's next pass may fetch the animated cover again.
@@ -238,16 +292,15 @@ static void *kReadyContext = &kReadyContext;
     return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:nil actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggested) {
         NSMutableArray<UIMenuElement *> *actions = [NSMutableArray arrayWithObject:
             [UIAction actionWithTitle:@"Choose picture" image:[UIImage systemImageNamed:@"photo"] identifier:nil handler:^(UIAction *action) {
-                SGRAlbumPickCover(albumID, ^(UIImage *image) { [weakSelf setOwn:image clip:nil]; });
+                [weakSelf sgr_choosePicture];
             }]];
         [actions addObject:[UIAction actionWithTitle:@"Choose video" image:[UIImage systemImageNamed:@"video"] identifier:nil handler:^(UIAction *action) {
-            SGRAlbumPickClip(albumID, ^(UIImage *still, NSURL *clip) { [weakSelf setOwn:still clip:clip]; });
+            [weakSelf sgr_chooseVideo];
         }]];
         if (SGRAlbumHasCover(albumID)) {
             SGRAlbumHero *hero = weakSelf;
-            UIAction *remove = [UIAction actionWithTitle:hero && hero->_clip ? @"Remove video" : @"Remove picture" image:[UIImage systemImageNamed:@"trash"] identifier:nil handler:^(UIAction *action) {
-                SGRAlbumRemoveCover(albumID);
-                [weakSelf setOwn:nil clip:nil];
+            UIAction *remove = [UIAction actionWithTitle:[hero sgr_removeTitle] image:[UIImage systemImageNamed:@"trash"] identifier:nil handler:^(UIAction *action) {
+                [weakSelf sgr_removePicture];
             }];
             remove.attributes = UIMenuElementAttributesDestructive;
             [actions addObject:remove];
