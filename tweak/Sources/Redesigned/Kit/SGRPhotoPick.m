@@ -6,10 +6,23 @@
 #import "Settings/SGPageStyle.h"
 #import "SGRPhotoPick.h"
 
-// The longest side, in pixels, the picture needs to aspect-fill `fill` pixels, at most `cap`: a picture wider than
-// `fill` needs its short side at fill's height.
-static CGFloat fillSide(CGImageSourceRef source, CGSize fill, CGFloat cap) {
-    NSDictionary *properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0, NULL));
+// A picture of more pixels is refused before it is decoded: ImageIO decodes some formats (PNG) whole before scaling.
+static const CGFloat kMostPixels = 100e6;
+
+// The newest pick of each destination, by its path. Taken under the lock, which also covers the file swap and a removal.
+static NSMutableDictionary<NSString *, NSNumber *> *newest;
+
+// Under the lock.
+static NSUInteger bump(NSURL *destination) {
+    if (!newest) newest = [NSMutableDictionary new];
+    NSUInteger pick = newest[destination.path].unsignedIntegerValue + 1;
+    newest[destination.path] = @(pick);
+    return pick;
+}
+
+// The longest side, in pixels, a picture of `properties` needs to aspect-fill `fill` pixels, at most `cap`: a picture
+// wider than `fill` needs its short side at fill's height.
+static CGFloat fillSide(NSDictionary *properties, CGSize fill, CGFloat cap) {
     CGFloat width = [properties[(id)kCGImagePropertyPixelWidth] doubleValue], height = [properties[(id)kCGImagePropertyPixelHeight] doubleValue];
     if (width <= 0 || height <= 0) return cap;
     // Orientations 5 to 8 turn the picture a quarter.
@@ -31,10 +44,17 @@ static UIImage *scale(NSURL *picked, NSURL *destination, CGSize fill, CGFloat ca
         SGLog(@"redesign: photo not read");
         return nil;
     }
+    NSDictionary *properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(source, 0, NULL));
+    CGFloat pixels = [properties[(id)kCGImagePropertyPixelWidth] doubleValue] * [properties[(id)kCGImagePropertyPixelHeight] doubleValue];
+    if (pixels > kMostPixels) {
+        CFRelease(source);
+        SGLog(@"redesign: photo of %.0f MP not decoded, more than %.0f MP", pixels / 1e6, kMostPixels / 1e6);
+        return nil;
+    }
     NSDictionary *options = @{
         (id)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
         (id)kCGImageSourceCreateThumbnailWithTransform: @YES,
-        (id)kCGImageSourceThumbnailMaxPixelSize: @(fillSide(source, fill, cap)),
+        (id)kCGImageSourceThumbnailMaxPixelSize: @(fillSide(properties, fill, cap)),
     };
     CGImageRef scaled = CGImageSourceCreateThumbnailAtIndex(source, 0, (__bridge CFDictionaryRef)options);
     CFRelease(source);
@@ -74,9 +94,8 @@ static UIImage *scale(NSURL *picked, NSURL *destination, CGSize fill, CGFloat ca
     CGFloat longSide = self.longSide;
     void (^done)(UIImage *) = self.done;
     // The lock covers only the count and the file swap, so a second pick never waits on a decode.
-    static NSUInteger newest;
     NSUInteger pick;
-    @synchronized(SGRPhotoPicker.class) { pick = ++newest; }
+    @synchronized(SGRPhotoPicker.class) { pick = bump(destination); }
     // The file is there only inside the handler, which runs off the main thread.
     [provider loadFileRepresentationForTypeIdentifier:UTTypeImage.identifier completionHandler:^(NSURL *file, NSError *error) {
         if (!file) {
@@ -89,7 +108,7 @@ static UIImage *scale(NSURL *picked, NSURL *destination, CGSize fill, CGFloat ca
         BOOL stale;
         int failure = 0;
         @synchronized(SGRPhotoPicker.class) {
-            stale = pick != newest;
+            stale = pick != newest[destination.path].unsignedIntegerValue;
             if (!stale && rename(written.fileSystemRepresentation, destination.fileSystemRepresentation) != 0) failure = errno;
         }
         if (stale || failure) {
@@ -98,7 +117,7 @@ static UIImage *scale(NSURL *picked, NSURL *destination, CGSize fill, CGFloat ca
             return;
         }
         dispatch_async(dispatch_get_main_queue(), ^{
-            @synchronized(SGRPhotoPicker.class) { if (pick != newest) return; }
+            @synchronized(SGRPhotoPicker.class) { if (pick != newest[destination.path].unsignedIntegerValue) return; }
             done(image);
         });
     }];
@@ -125,4 +144,16 @@ void SGRPickPhotoToFill(NSURL *destination, CGSize fill, CGFloat longSide, void 
 // A square of `longSide` is filled by the picture at `longSide`, whatever its shape.
 void SGRPickPhoto(NSURL *destination, CGFloat longSide, void (^done)(UIImage *image)) {
     SGRPickPhotoToFill(destination, CGSizeMake(longSide, longSide), longSide, done);
+}
+
+// A removal drops a pick of the same destination that has not been swapped in yet, so it cannot bring the picture back.
+// The lock covers only the count and the unlink.
+void SGRRemovePhoto(NSURL *destination) {
+    NSError *failure = nil;
+    BOOL removed;
+    @synchronized(SGRPhotoPicker.class) {
+        bump(destination);
+        removed = [NSFileManager.defaultManager removeItemAtURL:destination error:&failure];
+    }
+    if (!removed) SGLog(@"redesign: photo not removed: %@", failure.localizedDescription);
 }

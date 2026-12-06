@@ -146,6 +146,7 @@ static void watch(UIView *view, const void *key, void (^laidOut)(UIView *view)) 
     __weak UIImageView *_cover;
     UIImage *_own;   // the album's own picture, nil without one
     BOOL _ownLoading;   // its file is there and being decoded: no animated cover is fetched meanwhile
+    NSUInteger _ownGeneration;   // counts setOwn:, so a decode that finishes after a pick or a removal is dropped
     UIView *_extension;   // iOS 26's UIBackgroundExtensionView around the picture, nil before it
     NSString *_motionAlbum;
     AVPlayerLayer *_motion;
@@ -192,7 +193,44 @@ static void *kReadyContext = &kReadyContext;
     // The Kit's hero takes no touches; this one takes the long press of its cover. Its content stays inert.
     self.userInteractionEnabled = YES;
     [self addInteraction:[[UIContextMenuInteraction alloc] initWithDelegate:self]];
+    // Spotify's cover is concealed, so VoiceOver gets the hero as the cover, with the menu's actions.
+    self.accessibilityElementsHidden = NO;
+    self.isAccessibilityElement = YES;
+    self.accessibilityLabel = @"Album cover";
+    self.accessibilityTraits = UIAccessibilityTraitImage;
     return self;
+}
+
+- (CGRect)accessibilityFrame {
+    return UIAccessibilityConvertFrameToScreenCoordinates(_picture.bounds, _picture);
+}
+
+- (NSArray<UIAccessibilityCustomAction *> *)accessibilityCustomActions {
+    if (!_albumID) self.albumID = SGRAlbumIDOf(SGRAlbumPageOf(self));
+    if (!_albumID) return nil;
+    __weak SGRAlbumHero *weakSelf = self;
+    NSMutableArray<UIAccessibilityCustomAction *> *actions = [NSMutableArray arrayWithObject:
+        [[UIAccessibilityCustomAction alloc] initWithName:@"Choose picture" actionHandler:^BOOL(UIAccessibilityCustomAction *action) {
+            [weakSelf sgr_choosePicture];
+            return YES;
+        }]];
+    if (SGRAlbumHasCover(_albumID)) {
+        [actions addObject:[[UIAccessibilityCustomAction alloc] initWithName:@"Remove picture" actionHandler:^BOOL(UIAccessibilityCustomAction *action) {
+            [weakSelf sgr_removePicture];
+            return YES;
+        }]];
+    }
+    return actions;
+}
+
+- (void)sgr_choosePicture {
+    __weak SGRAlbumHero *weakSelf = self;
+    SGRAlbumPickCover(_albumID, ^(UIImage *image) { [weakSelf setOwn:image]; });
+}
+
+- (void)sgr_removePicture {
+    SGRAlbumRemoveCover(_albumID);
+    [self setOwn:nil];
 }
 
 - (void)setAlbumID:(NSString *)albumID {
@@ -201,18 +239,21 @@ static void *kReadyContext = &kReadyContext;
     // Most albums have no picture of their own: one stat, and nothing is dispatched.
     if (!SGRAlbumHasCover(albumID)) return;
     _ownLoading = YES;
+    NSUInteger generation = _ownGeneration;
     __weak SGRAlbumHero *weakSelf = self;
     SGRAlbumLoadCover(albumID, ^(UIImage *image) {
         SGRAlbumHero *hero = weakSelf;
         if (!hero) return;
-        // A file that cannot be read leaves Spotify's cover, and its animated one at the header's next pass.
+        // A file that cannot be read leaves Spotify's cover, and its animated one at the header's next pass. A pick or
+        // a removal made meanwhile is newer.
         hero->_ownLoading = NO;
-        if (image && !hero->_own) [hero setOwn:image];
+        if (image && hero->_ownGeneration == generation) [hero setOwn:image];
     });
 }
 
 // nil puts Spotify's cover back. The animated cover would show over the picture, so an own picture has none.
 - (void)setOwn:(UIImage *)image {
+    _ownGeneration++;
     _own = image;
     // Without the picture the header's next pass may fetch the animated cover again.
     if (!image) _motionAlbum = nil;
@@ -234,12 +275,11 @@ static void *kReadyContext = &kReadyContext;
     return [UIContextMenuConfiguration configurationWithIdentifier:nil previewProvider:nil actionProvider:^UIMenu *(NSArray<UIMenuElement *> *suggested) {
         NSMutableArray<UIMenuElement *> *actions = [NSMutableArray arrayWithObject:
             [UIAction actionWithTitle:@"Choose picture" image:[UIImage systemImageNamed:@"photo"] identifier:nil handler:^(UIAction *action) {
-                SGRAlbumPickCover(albumID, ^(UIImage *image) { [weakSelf setOwn:image]; });
+                [weakSelf sgr_choosePicture];
             }]];
         if (SGRAlbumHasCover(albumID)) {
             UIAction *remove = [UIAction actionWithTitle:@"Remove picture" image:[UIImage systemImageNamed:@"trash"] identifier:nil handler:^(UIAction *action) {
-                SGRAlbumRemoveCover(albumID);
-                [weakSelf setOwn:nil];
+                [weakSelf sgr_removePicture];
             }];
             remove.attributes = UIMenuElementAttributesDestructive;
             [actions addObject:remove];

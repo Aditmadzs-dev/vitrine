@@ -53,6 +53,5 @@ void SGRAlbumPickCover(NSString *albumID, void (^done)(UIImage *image)) {
 }
 
 void SGRAlbumRemoveCover(NSString *albumID) {
-    NSError *failure = nil;
-    if (![NSFileManager.defaultManager removeItemAtURL:coverURL(albumID) error:&failure]) SGLog(@"redesign album: cover not removed: %@", failure.localizedDescription);
+    SGRRemovePhoto(coverURL(albumID));
 }
