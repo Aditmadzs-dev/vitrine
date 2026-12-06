@@ -393,7 +393,7 @@ void SGMotionAlbumCover(NSString *artist, NSString *album, SGMotionShape shape, 
             }
             // Editions share a key (Midnights and Midnights (3am Edition), clean and explicit), and only one of
             // them may have the motion: the album of the same name first, then the first edition that has it.
-            NSString *video = nil, *exact = plain(album);
+            NSString *video = nil, *exact = plain(SGMotionAlbumEdition(artist, album) ?: album);
             for (int pass = 0; pass < 2 && !video; pass++) {
                 for (id result in found) {
                     id attributes = dig(result, @"attributes");
@@ -413,6 +413,54 @@ void SGMotionAlbumCover(NSString *artist, NSString *album, SGMotionShape shape, 
             }
             wholeFileOf(master, pixels, answer);
         });
+    });
+}
+
+// The edition chosen per album: "artist key\nalbum key" to the edition's name in the catalog.
+static NSString *const kEditionsKey = @"spotifyglass.motion.editions";
+
+static NSString *editionKey(NSString *artist, NSString *album) {
+    return [NSString stringWithFormat:@"%@\n%@", SGMotionNameKey(artist), SGMotionNameKey(album)];
+}
+
+NSString *SGMotionAlbumEdition(NSString *artist, NSString *album) {
+    id name = [NSUserDefaults.standardUserDefaults dictionaryForKey:kEditionsKey][editionKey(artist, album)];
+    return [name isKindOfClass:NSString.class] ? name : nil;
+}
+
+void SGMotionSetAlbumEdition(NSString *artist, NSString *album, NSString *edition) {
+    setUp();
+    NSString *key = editionKey(artist, album);
+    NSMutableDictionary *chosen = [[NSUserDefaults.standardUserDefaults dictionaryForKey:kEditionsKey] mutableCopy] ?: [NSMutableDictionary dictionary];
+    chosen[key] = edition;
+    [NSUserDefaults.standardUserDefaults setObject:chosen forKey:kEditionsKey];
+    // The answers kept for the album are the other edition's, in memory and on disk.
+    for (SGMotionShape shape = SGMotionSquare; shape <= SGMotionTall; shape++) {
+        NSString *kept = [NSString stringWithFormat:@"album\n%ld\n%@", (long)shape, key];
+        [sg_kept removeObjectForKey:kept];
+        [sg_albumAnswers removeObjectForKey:kept];
+    }
+    [sg_albumAnswers writeToURL:albumAnswersFile() atomically:YES];
+}
+
+void SGMotionAlbumEditions(NSString *artist, NSString *album, void (^done)(NSArray<NSString *> *names)) {
+    NSString *artistKey = SGMotionNameKey(artist), *albumKey = SGMotionNameKey(album);
+    NSString *term = [NSString stringWithFormat:@"%@ %@", artist, SGMotionSearchName(album)];
+    search(@"albums", term, @"editorialVideo", YES, ^(NSArray *found, BOOL answered) {
+        // Clean and explicit, or two regions' copies, carry one clip under one name: each clip and each name once.
+        NSMutableArray<NSString *> *names = [NSMutableArray array];
+        NSMutableSet<NSString *> *seen = [NSMutableSet set];
+        for (id result in found) {
+            id attributes = dig(result, @"attributes"), name = dig(attributes, @"name");
+            if (![name isKindOfClass:NSString.class] || ![SGMotionNameKey(name) isEqualToString:albumKey]) continue;
+            if (!sameArtist(artistKey, SGMotionNameKey(dig(attributes, @"artistName")))) continue;
+            NSString *video = videoOf(dig(attributes, @"editorialVideo"), SGMotionTall);
+            if (!video || [seen containsObject:video] || [seen containsObject:plain(name)]) continue;
+            [seen addObject:video];
+            [seen addObject:plain(name)];
+            [names addObject:name];
+        }
+        done(answered ? names : nil);
     });
 }
 
