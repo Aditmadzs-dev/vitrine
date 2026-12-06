@@ -1169,10 +1169,11 @@ So a page built from those rows is translated with no code of its own. Code that
 never pass a translated text to `SGL` again: a translation can be spelled like another English line,
 and would then be shown as that line's translation.
 
-Not translated, because their code does not call `SGL`: the tab editor and the other pages of the tab bar,
-the previews on the Vibrations and Live Activity pages, the Karaoke card, the headings and dates on the Updates
-page, error text that iOS or a server wrote, context menus, most of the tour, and all text outside Mod Settings,
-including the Karaoke level in the player. This list is not complete: the test language described below shows
+Not translated, because their code does not call `SGL`: the names of Spotify's pages in the tab editor (a
+name becomes the tab's stored title), icon names, the Karaoke state line ("Needs its voice model"), the mock lock
+screen in the Live Activity preview, the dates on the Updates page, error text that iOS or a server wrote,
+context menus, most of the tour, and all text outside Mod Settings, including the Karaoke level in the player.
+This list is not complete: the test language described below shows
 what a page leaves in English.
 
 A table is one C array, `const char *const SGLanguage_<code>[] = { … 0, };`, with one pair to a line:

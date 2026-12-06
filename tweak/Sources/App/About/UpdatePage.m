@@ -176,7 +176,7 @@ static NSArray<SGUpdateRelease *> *releasesToShow(void) {
         }
         [kinds enumerateObjectsUsingBlock:^(NSString *kind, NSUInteger i, BOOL *stop) {
             // The date goes on the first heading of a release, so several releases read as dated blocks.
-            NSString *title = [NSString stringWithFormat:@"%@ · %@%@", release.version, kind,
+            NSString *title = [NSString stringWithFormat:@"%@ · %@%@", release.version, SGL(kind),
                                i == 0 && date.length ? [@" · " stringByAppendingString:date] : @""];
             [groups addObject:group(title, byKind[kind])];
         }];

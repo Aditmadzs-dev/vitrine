@@ -325,12 +325,12 @@ static UIView *card(Look look, NSInteger step) {
 static NSString *stepName(NSInteger view, NSInteger step) {
     switch (view) {
         case SGLiveActivityLyrics:
-            return step < kLineCount ? [NSString stringWithFormat:@"Lyrics, line %ld of %ld", (long)step + 1, (long)kLineCount]
-                                     : @"Lyrics, a track with no synced lyrics";
+            return step < kLineCount ? [NSString stringWithFormat:SGL(@"Lyrics, line %ld of %ld"), (long)step + 1, (long)kLineCount]
+                                     : SGL(@"Lyrics, a track with no synced lyrics");
         case SGLiveActivityPanel:
-            return [@"Control menu, " stringByAppendingString:@[@"Controls tab", @"Queue tab", @"Timer tab"][step]];
+            return [NSString stringWithFormat:SGL(@"Control menu, %@"), SGL(step == 0 ? @"Controls tab" : step == 1 ? @"Queue tab" : @"Timer tab")];
         default:
-            return @"Queue, the tracks up next";
+            return SGL(@"Queue, the tracks up next");
     }
 }
 
