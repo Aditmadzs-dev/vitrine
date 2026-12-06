@@ -35,8 +35,9 @@ def read(path):
             errors.append(f'{path.name}:{number}: "{english}" is there twice')
         if not shown.strip():
             errors.append(f'{path.name}:{number}: empty translation of "{english}"')
-        if sorted(SPEC.findall(english)) != sorted(SPEC.findall(shown)):
-            errors.append(f'{path.name}:{number}: format specifiers differ from "{english}"')
+        # In order: the arguments are read by position, and %@ on a number crashes.
+        if [s for s in SPEC.findall(english) if s != '%%'] != [s for s in SPEC.findall(shown) if s != '%%']:
+            errors.append(f'{path.name}:{number}: format specifiers differ, or are in another order, from "{english}"')
         # A format line is filled in by stringWithFormat:, where a stray % reads the arguments wrong.
         if SPEC.search(english) and '%' in SPEC.sub('', shown):
             errors.append(f'{path.name}:{number}: a % outside a format specifier in the translation of "{english}"')
