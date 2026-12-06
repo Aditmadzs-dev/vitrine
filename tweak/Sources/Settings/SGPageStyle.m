@@ -219,8 +219,12 @@ void SGFillCell(UITableViewCell *cell, NSString *title, NSString *subtitle, UICo
 }
 
 UIView *SGSectionHeader(UITableView *table, NSString *title) {
+    return SGSectionHeaderAsIs(table, SGL(title));
+}
+
+UIView *SGSectionHeaderAsIs(UITableView *table, NSString *title) {
     UILabel *label = [UILabel new];
-    label.text = SGL(title).uppercaseString;
+    label.text = title.uppercaseString;
     label.font = SGSubtitleFont();
     label.adjustsFontForContentSizeCategory = YES;
     label.textColor = SGGrey();

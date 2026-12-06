@@ -119,7 +119,7 @@ static NSArray<NSString *> *userPresetNames(void) {
     }
     BOOL builtIn = path.section == 0;
     NSString *name = (builtIn ? _builtIn : _mine)[(NSUInteger)path.row];
-    if (builtIn || [name isEqualToString:kBeforePresets]) name = SGL(name);
+    if (builtIn || [name isEqualToString:SGDSPBeforePresets]) name = SGL(name);
     SGFillCell(cell, name, builtIn ? SGL(SGDSPBuiltInPresetDetail(path.row)) : nil, nil, nil);
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
     tick(cell, [path isEqual:_picked]);

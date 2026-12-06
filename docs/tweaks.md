@@ -1255,7 +1255,8 @@ no line for it. The lookup is by the exact English text. These places call it:
 So a page built from those rows is translated with no code of its own. Code that draws its own text must call
 `SGL` itself. For text filled in at run time, call `SGL` on the format string before `stringWithFormat:`, and
 never pass a translated text to `SGL` again: a translation can be spelled like another English line,
-and would then be shown as that line's translation.
+and would then be shown as that line's translation. So a row whose subtitle is filled in that way sets
+`subtitleTranslated`, and a section header put together from translated parts is drawn with `SGSectionHeaderAsIs`.
 
 Not translated, because their code does not call `SGL`: the names of Spotify's pages in the tab editor (a
 name becomes the tab's stored title), icon names, the Karaoke state line ("Needs its voice model"), the mock lock

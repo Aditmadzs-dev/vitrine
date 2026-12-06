@@ -501,20 +501,20 @@ typedef NS_ENUM(NSInteger, SGAddTabSection) {
     }
     if (path.section == SGAddTabSectionRemove) {
         UITableViewCell *cell = SGDequeueCell(table, @"remove");
-        SGFillCell(cell, _stock ? @"Reset" : @"Remove Tab", nil, _stock ? nil : SGRed(), nil);
+        SGFillCell(cell, SGL(_stock ? @"Reset" : @"Remove Tab"), nil, _stock ? nil : SGRed(), nil);
         cell.selectionStyle = UITableViewCellSelectionStyleDefault;
         cell.accessibilityTraits = UIAccessibilityTraitButton;
         return cell;
     }
     UITableViewCell *cell = SGDequeueCell(table, @"customize");
     if (path.row == 1 && _stock) {
-        SGFillCell(cell, @"Use Spotify's icon", nil, nil, @"arrow.uturn.backward");
+        SGFillCell(cell, SGL(@"Use Spotify's icon"), nil, nil, @"arrow.uturn.backward");
         cell.accessoryView = nil;
     } else if (path.row == 0 && !_stock) {
-        SGFillCell(cell, @"Link", _draft.uri ?: @"Choose a page or paste a link", nil, @"link");
+        SGFillCell(cell, SGL(@"Link"), _draft.uri ?: SGL(@"Choose a page or paste a link"), nil, @"link");
         cell.accessoryView = SGSymbolView(@"chevron.right", 13, UIImageSymbolWeightSemibold, 16);
     } else {
-        SGFillCell(cell, @"Icon", _draft.icon ? iconSummary(_draft) : @"Spotify's icon", nil, @"square.grid.2x2");
+        SGFillCell(cell, SGL(@"Icon"), _draft.icon ? iconSummary(_draft) : SGL(@"Spotify's icon"), nil, @"square.grid.2x2");
         cell.accessoryView = withChevron(_draft.icon ? previewOf(_draft.icon, _draft.symbols, 24) : [[UIView alloc] initWithFrame:CGRectZero]);
     }
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;

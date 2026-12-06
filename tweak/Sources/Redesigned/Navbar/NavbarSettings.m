@@ -811,10 +811,10 @@ typedef NS_ENUM(NSInteger, SGRNavbarSection) {
 
 - (NSString *)footerFor:(NSInteger)section {
     if (section == SGRNavbarSectionSwitch && !SGEnabled(SGRKeyNavbar))
-        return @"With Custom tab bar off, the bar shows Spotify's own tabs in Spotify's order. Your list is kept for when it is on again.";
+        return SGL(@"With Custom tab bar off, the bar shows Spotify's own tabs in Spotify's order. Your list is kept for when it is on again.");
     if (section == SGRNavbarSectionTabs)
-        return SGRLegacyTabBarOn() ? @"Drag a tab to move it. Tap one you added to rename it or change its icon, or one of Spotify's to hide it."
-                                   : @"Drag a tab to move it. Tap a tab to rename it or change its icon. The check mark shows or hides it.";
+        return SGL(SGRLegacyTabBarOn() ? @"Drag a tab to move it. Tap one you added to rename it or change its icon, or one of Spotify's to hide it."
+                                       : @"Drag a tab to move it. Tap a tab to rename it or change its icon. The check mark shows or hides it.");
     return nil;
 }
 
@@ -867,7 +867,7 @@ typedef NS_ENUM(NSInteger, SGRNavbarSection) {
     SGRTabCell *cell = [table dequeueReusableCellWithIdentifier:@"tab"] ?: [[SGRTabCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"tab"];
     NSDictionary *entry = _entries[(NSUInteger)path.row];
     BOOL hidden = [entry[SGRNavbarHidden] boolValue];
-    SGFillCell(cell, SGRNavbarShownTitle(entry), [splitStockIDs() containsObject:entry[SGRNavbarID]] ? @"Apart, on the right" : nil, hidden ? SGGrey() : nil, nil);
+    SGFillCell(cell, SGRNavbarShownTitle(entry), [splitStockIDs() containsObject:entry[SGRNavbarID]] ? SGL(@"Apart, on the right") : nil, hidden ? SGGrey() : nil, nil);
     UIListContentConfiguration *content = (UIListContentConfiguration *)cell.contentConfiguration;
     content.image = glyphFor(entry, NO);
     content.imageProperties.tintColor = hidden ? SGGrey() : UIColor.whiteColor;
@@ -880,8 +880,8 @@ typedef NS_ENUM(NSInteger, SGRNavbarSection) {
     cell.contentConfiguration = content;
     cell.separatorInset = UIEdgeInsetsMake(0, 52, 0, 0);
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
-    cell.accessibilityValue = hidden ? @"Hidden" : @"Shown";
-    cell.accessibilityHint = editable(entry) ? @"Opens the tab to edit it" : @"Shows or hides the tab";
+    cell.accessibilityValue = SGL(hidden ? @"Hidden" : @"Shown");
+    cell.accessibilityHint = SGL(editable(entry) ? @"Opens the tab to edit it" : @"Shows or hides the tab");
 
     if (!cell.check) {
         cell.check = [UIButton buttonWithType:UIButtonTypeSystem];
@@ -891,8 +891,8 @@ typedef NS_ENUM(NSInteger, SGRNavbarSection) {
     UIImageSymbolConfiguration *size = [UIImageSymbolConfiguration configurationWithPointSize:22 weight:UIImageSymbolWeightRegular];
     [cell.check setImage:[UIImage systemImageNamed:hidden ? @"circle" : @"checkmark.circle.fill" withConfiguration:size] forState:UIControlStateNormal];
     cell.check.tintColor = hidden ? SGGrey() : SGRAccent();
-    cell.check.accessibilityLabel = [NSString stringWithFormat:@"Show %@ on the bar", SGRNavbarShownTitle(entry)];
-    cell.check.accessibilityValue = hidden ? @"Off" : @"On";
+    cell.check.accessibilityLabel = [NSString stringWithFormat:SGL(@"Show %@ on the bar"), SGRNavbarShownTitle(entry)];
+    cell.check.accessibilityValue = SGL(hidden ? @"Off" : @"On");
     return cell;
 }
 
@@ -903,7 +903,7 @@ typedef NS_ENUM(NSInteger, SGRNavbarSection) {
     switch (path.section) {
         case SGRNavbarSectionSwitch: {
             if (path.row == 2) {
-                SGFillCell(cell, @"Apple-style icons", @"SF Symbols in place of Spotify's glyphs", nil, nil);
+                SGFillCell(cell, SGL(@"Apple-style icons"), SGL(@"SF Symbols in place of Spotify's glyphs"), nil, nil);
                 UISwitch *toggle = [UISwitch new];
                 toggle.onTintColor = SGGreen();
                 toggle.on = SGHidden(SGRKeyTabBarAppleIcons);
@@ -912,7 +912,7 @@ typedef NS_ENUM(NSInteger, SGRNavbarSection) {
                 break;
             }
             if (path.row == 1 && !SGRLegacyTabBarOn()) {
-                SGFillCell(cell, @"Fade under the bar", @"Pages fade to black under the tab bar", nil, nil);
+                SGFillCell(cell, SGL(@"Fade under the bar"), SGL(@"Pages fade to black under the tab bar"), nil, nil);
                 UISwitch *toggle = [UISwitch new];
                 toggle.onTintColor = SGGreen();
                 toggle.on = SGEnabled(SGRKeyTabBarFade);

@@ -252,7 +252,7 @@ static NSArray<SGUpdateRelease *> *releasesToShow(void) {
 
 - (UIView *)tableView:(UITableView *)table viewForHeaderInSection:(NSInteger)section {
     NSString *title = _groups[(NSUInteger)section].title;
-    return title ? SGSectionHeader(table, title) : nil;
+    return title ? SGSectionHeaderAsIs(table, title) : nil;
 }
 
 - (CGFloat)tableView:(UITableView *)table heightForHeaderInSection:(NSInteger)section {

@@ -20,6 +20,7 @@ static SGModRow *legacyGlassRow(void) {
         NSString *subtitle = [NSString stringWithFormat:SGL(@"An approximation of iOS 26's glass for the navbar and round buttons, on iOS %@."),
                               UIDevice.currentDevice.systemVersion];
         SGModRow *row = SGOptionRow(@"Legacy Liquid Glass", subtitle, SGKeyLegacyGlass);
+        row.subtitleTranslated = YES;
         // Every pane is made one way or the other at launch (SGUseLegacyGlass), so a change waits for the restart, as
         // Redesigned UI's does.
         row.changed = ^(BOOL on) {

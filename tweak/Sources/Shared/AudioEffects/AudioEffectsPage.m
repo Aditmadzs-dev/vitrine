@@ -72,7 +72,7 @@ static SGDSPRow *balanceRow(void) {
     r.set = ^(double percent) { SGAutoEqSetBalance((NSInteger)lround(percent)); };
     r.text = ^NSString *(double percent) {
         NSInteger p = (NSInteger)lround(percent);
-        return p == 0 ? @"Center" : [NSString stringWithFormat:@"%@ %ld", p < 0 ? @"L" : @"R", (long)labs(p)];
+        return p == 0 ? SGL(@"Center") : [NSString stringWithFormat:SGL(p < 0 ? @"L %ld" : @"R %ld"), (long)labs(p)];
     };
     return r;
 }
@@ -81,7 +81,7 @@ static SGDSPRow *balanceNote(void) {
     SGDSPRow *r = row(SGDSPRowNote, nil, nil);
     r.value = ^NSString *{
         NSString *name = SGAutoEqOutputName();
-        return [NSString stringWithFormat:@"Applies to %@. Each output keeps its own balance.", name.length ? name : @"the output playing now"];
+        return [NSString stringWithFormat:SGL(@"Applies to %@. Each output keeps its own balance."), name.length ? name : SGL(@"the output playing now")];
     };
     return r;
 }
@@ -118,7 +118,7 @@ static SGDSPRow *presetNote(void) {
     SGDSPRow *r = row(SGDSPRowNote, nil, nil);
     r.value = ^NSString *{
         NSString *name = SGAutoEqOutputName();
-        return [NSString stringWithFormat:@"Applies to %@. Its preset loads whenever audio moves to it.", name.length ? name : @"the output playing now"];
+        return [NSString stringWithFormat:SGL(@"Applies to %@. Its preset loads whenever audio moves to it."), name.length ? name : SGL(@"the output playing now")];
     };
     return r;
 }

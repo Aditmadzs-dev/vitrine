@@ -334,11 +334,15 @@ static NSString *shownValue(SGModRow *row) {
     return SGL(row.value());
 }
 
+static NSString *shownSubtitle(SGModRow *row) {
+    return row.subtitleTranslated ? row.subtitle : SGL(row.subtitle);
+}
+
 // At the accessibility sizes a row's value goes under its title (stackedValue), and the accessories that
 // would carry it beside the title show none.
 static NSString *stackedValue(SGModRow *row) {
     NSString *value = shownValue(row) ?: @"";
-    return row.subtitle.length ? [NSString stringWithFormat:@"%@\n%@", SGL(row.subtitle), value] : value;
+    return row.subtitle.length ? [NSString stringWithFormat:@"%@\n%@", shownSubtitle(row), value] : value;
 }
 
 static UIView *leadAndChevron(UIView *lead) {
@@ -368,7 +372,7 @@ static UIView *newCapsule(void) {
     UILabel *label = [UILabel new];
     label.font = [UIFont systemFontOfSize:11 weight:UIFontWeightSemibold];
     label.textColor = SGGreen();
-    label.text = @"New";
+    label.text = SGL(@"New");
     [label sizeToFit];
     UIView *capsule = [[UIView alloc] initWithFrame:CGRectMake(0, 0, label.bounds.size.width + 12, label.bounds.size.height + 4)];
     capsule.backgroundColor = [SGGreen() colorWithAlphaComponent:0.2];
@@ -382,7 +386,7 @@ static UIView *newCapsule(void) {
 // A row with info also has infoButtonBeside:'s 30pt ⓘ and 8pt gap there.
 static BOOL capsuleFits(SGModRow *row, UITableView *table, BOOL tile, UIView *capsule) {
     CGFloat card = table.bounds.size.width - table.layoutMargins.left - table.layoutMargins.right;
-    CGFloat title = ceil([row.title sizeWithAttributes:@{NSFontAttributeName: SGTitleFont()}].width);
+    CGFloat title = ceil([SGL(row.title) sizeWithAttributes:@{NSFontAttributeName: SGTitleFont()}].width);
     CGFloat info = row.info ? 30 + 8 : 0;
     return (tile ? SGTileRowInset : 16) + title + 12 + info + capsule.bounds.size.width + 6 + SGChevronView().bounds.size.width + 16 <= card;
 }
@@ -495,7 +499,7 @@ static const CGFloat kSliderTop = 12, kSliderGap = 6, kSliderHeight = 28, kSlide
 
 // The text is as tall as Dynamic Type makes it at the cell's width, less its 16pt sides.
 + (CGFloat)heightFor:(SGModRow *)row width:(CGFloat)width {
-    return kSliderTop + SGSliderTextHeight(SGL(row.title), SGL(row.subtitle), width - 32) + kSliderGap + kSliderHeight + kSliderBottom;
+    return kSliderTop + SGSliderTextHeight(SGL(row.title), shownSubtitle(row), width - 32) + kSliderGap + kSliderHeight + kSliderBottom;
 }
 
 - (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)identifier {
@@ -529,7 +533,7 @@ static const CGFloat kSliderTop = 12, kSliderGap = 6, kSliderHeight = 28, kSlide
     _subtitle.font = SGSubtitleFont();
     _value.font = tabular(SGTitleFont());
     _title.text = SGL(row.title);
-    _subtitle.text = SGL(row.subtitle);
+    _subtitle.text = shownSubtitle(row);
     _subtitle.hidden = !row.subtitle;
     _slider.minimumTrackTintColor = SGGreen();
     _slider.minimumValue = (float)row.minimum;
@@ -538,7 +542,7 @@ static const CGFloat kSliderTop = 12, kSliderGap = 6, kSliderHeight = 28, kSlide
     _shown = snapped(row, row.number());
     _slider.value = (float)_shown;
     _slider.accessibilityLabel = SGL(row.title);
-    _slider.accessibilityHint = SGL(row.subtitle);
+    _slider.accessibilityHint = shownSubtitle(row);
     [self showValue];
 }
 
@@ -614,7 +618,7 @@ static UIImage *colorDotImage(UIColor *fill, CGFloat side) {
         : ceil(SGTitleFont().lineHeight);
     CGFloat subH = 0;
     if (row.subtitle.length > 0) {
-        subH = kSegmentSubGap + SGSliderTextHeight(@"", SGL(row.subtitle), contentWidth);
+        subH = kSegmentSubGap + SGSliderTextHeight(@"", shownSubtitle(row), contentWidth);
     }
     return kSegmentTop + titleH + subH + kSegmentGap + kSegmentHeight + kSegmentBottom;
 }
@@ -657,7 +661,7 @@ static UIImage *colorDotImage(UIColor *fill, CGFloat side) {
     _title.font = SGTitleFont();
     _subtitle.font = SGSubtitleFont();
     _title.text = SGL(row.title);
-    _subtitle.text = SGL(row.subtitle);
+    _subtitle.text = shownSubtitle(row);
     _subtitle.hidden = (row.subtitle.length == 0);
 
     [_segmentedControl removeAllSegments];
@@ -672,7 +676,7 @@ static UIImage *colorDotImage(UIColor *fill, CGFloat side) {
     }
 
     _segmentedControl.accessibilityLabel = SGL(row.title);
-    _segmentedControl.accessibilityHint = SGL(row.subtitle);
+    _segmentedControl.accessibilityHint = shownSubtitle(row);
 
     _title.numberOfLines = SGAccessibilityTextSize() ? 0 : 1;
     _subtitle.numberOfLines = 0;
@@ -1183,10 +1187,10 @@ BOOL SGModRowIsWaiting(SGModRow *row, NSArray<SGModSection *> *sections) {
     }
     // A checked row's cells set their own accessory and traits, which no other row resets.
     UITableViewCell *cell = SGDequeueCell(table, row.checked ? @"checked" : @"row");
-    SGFillCell(cell, SGL(row.title), SGL(row.subtitle), row.color, row.symbol);
+    SGFillCell(cell, SGL(row.title), shownSubtitle(row), row.color, row.symbol);
     BOOL isNew = row.page && row.isNew && row.isNew();
     // A reused cell keeps its label, so every row sets it.
-    cell.accessibilityLabel = !isNew ? nil : [NSString stringWithFormat:@"%@, new", row.subtitle.length ? [NSString stringWithFormat:@"%@, %@", row.title, row.subtitle] : row.title];
+    cell.accessibilityLabel = !isNew ? nil : [NSString stringWithFormat:SGL(@"%@, new"), row.subtitle.length ? [NSString stringWithFormat:@"%@, %@", SGL(row.title), shownSubtitle(row)] : SGL(row.title)];
     UIListContentConfiguration *content = (UIListContentConfiguration *)cell.contentConfiguration;
     if (SGAccessibilityTextSize() && row.value) content.secondaryText = stackedValue(row);
     if (row.color) content.secondaryTextProperties.color = row.color;
