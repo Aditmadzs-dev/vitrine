@@ -270,30 +270,54 @@ int main(int argc, char **argv) {
         SGKuGouAsk(query, ^(SGLyricsResult *result) { got = result; });
         CHECK(!got && !tried.count);
 
-        // QQ Music: the first result with the title, a singer and the length is taken, and its LRC read.
+        // QQ Music: the suggestions with the title and a singer are tried in order, one is taken when its details
+        // give the track's length, and its LRC is read.
         NSString *lrc = @"[ti:x]\n[ar:y]\n[00:01.00]第一行\n[00:03.50]第二行\n";
+        NSMutableArray *askedSongs = [NSMutableArray array], *terms = [NSMutableArray array];
         __block NSDictionary *asked = nil;
+        __block NSArray *suggestions = @[
+            @{@"name": @"晴天", @"singer": @"Someone Else", @"id": @"1"},
+            @{@"name": @"晴天", @"singer": @"周杰伦", @"id": @"2"},
+            @{@"name": @"雨天", @"singer": @"周杰伦", @"id": @"3"},
+            @{@"name": @"晴天", @"singer": @"x/周杰伦", @"id": @"97773"},
+        ];
+        NSDictionary *lengths = @{@2: @300, @97773: @270, @5: @287};
         sg_answer = ^id(NSURL *url, NSDictionary *body) {
-            if (body[@"req"]) return @{@"req": @{@"data": @{@"body": @{@"song": @{@"list": @[
-                @{@"title": @"晴天", @"interval": @269, @"singer": @[@{@"name": @"Someone Else"}], @"id": @1},
-                @{@"title": @"晴天", @"interval": @300, @"singer": @[@{@"name": @"周杰伦"}], @"id": @2},
-                @{@"title": @"雨天", @"interval": @269, @"singer": @[@{@"name": @"周杰伦"}], @"id": @3},
-                @{@"songname": @"晴天", @"interval": @270, @"singer": @[@{@"name": @"x"}, @{@"name": @"周杰伦"}], @"id": @97773},
-            ]}}}}};
+            if ([url.host isEqualToString:@"c.y.qq.com"]) {
+                [terms addObject:param(url, @"key")];
+                return @{@"data": @{@"song": @{@"itemlist": terms.count == 1 ? suggestions : @[@{@"name": @"修炼爱情", @"singer": @"林俊杰", @"id": @"5"}]}}};
+            }
             asked = body[@"music.musichallSong.PlayLyricInfo.GetPlayLyricInfo"][@"param"];
+            [askedSongs addObject:asked[@"songID"]];
             NSString *encoded = [[lrc dataUsingEncoding:NSUTF8StringEncoding] base64EncodedStringWithOptions:0];
-            return @{@"music.musichallSong.PlayLyricInfo.GetPlayLyricInfo": @{@"data": @{@"lyric": encoded}}};
+            return @{@"music.musichallSong.PlayLyricInfo.GetPlayLyricInfo": @{@"data": @{@"lyric": encoded}},
+                     @"detail": @{@"data": @{@"track_info": @{@"interval": lengths[asked[@"songID"]] ?: @0, @"singer": @[@{@"name": @"林俊杰"}]}}}};
         };
         query.artist = @"周杰伦";
         got = nil;
         SGQQMusicAsk(query, ^(SGLyricsResult *result) { got = result; });
-        CHECK([asked[@"songID"] isEqual:@97773] && [asked[@"qrc"] isEqual:@0] && [asked[@"crypt"] isEqual:@0]);
+        CHECK([askedSongs isEqualToArray:(@[@2, @97773])] && [asked[@"qrc"] isEqual:@0] && [asked[@"crypt"] isEqual:@0]);
         CHECK(got.synced && !got.wordTimed && got.karaokeLines.count == 2 && got.karaokeLines[1].start == 3500);
-        query.seconds = 200;   // no recording that long: nothing asked for lyrics
-        asked = nil;
+        query.seconds = 200;   // no recording that long: both are asked and passed over
+        got = [SGLyricsResult new];
+        [terms removeAllObjects];
+        SGQQMusicAsk(query, ^(SGLyricsResult *result) { got = result; });
+        CHECK(!got);
+        // Issue #264: Spotify's "修煉愛情" by "JJ Lin" is suggested by its title alone, and taken on its length.
+        query.title = @"修煉愛情";
+        query.artist = @"JJ Lin";
+        query.seconds = 287;
+        suggestions = @[];
+        [terms removeAllObjects];
+        [askedSongs removeAllObjects];
+        got = nil;
+        SGQQMusicAsk(query, ^(SGLyricsResult *result) { got = result; });
+        CHECK([terms isEqualToArray:(@[@"修煉愛情 JJ Lin", @"修煉愛情"])] && [askedSongs isEqualToArray:(@[@5])] && got.karaokeLines.count == 2);
+        query.seconds = 0;   // no length to hold against a cover: a name that cannot be compared is not enough
+        [terms removeAllObjects];
         got = [SGLyricsResult new];
         SGQQMusicAsk(query, ^(SGLyricsResult *result) { got = result; });
-        CHECK(!got && !asked);
+        CHECK(!got);
 
         // Lyricsfile: the spec's own example, two words timed to the end of each.
         NSArray<SGKaraokeLine *> *lf = SGLyricsfileLines(@"version: '1.0'\n\nmetadata:\n  title: 'Example Song'\n  artist: 'Example Artist'\n"
