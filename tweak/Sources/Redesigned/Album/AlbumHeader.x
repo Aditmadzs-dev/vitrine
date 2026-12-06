@@ -193,11 +193,6 @@ static void *kReadyContext = &kReadyContext;
     // The Kit's hero takes no touches; this one takes the long press of its cover. Its content stays inert.
     self.userInteractionEnabled = YES;
     [self addInteraction:[[UIContextMenuInteraction alloc] initWithDelegate:self]];
-    // Spotify's cover is concealed, so VoiceOver gets the hero as the cover, with the menu's actions.
-    self.accessibilityElementsHidden = NO;
-    self.isAccessibilityElement = YES;
-    self.accessibilityLabel = @"Album cover";
-    self.accessibilityTraits = UIAccessibilityTraitImage;
     return self;
 }
 
@@ -206,7 +201,6 @@ static void *kReadyContext = &kReadyContext;
 }
 
 - (NSArray<UIAccessibilityCustomAction *> *)accessibilityCustomActions {
-    if (!_albumID) self.albumID = SGRAlbumIDOf(SGRAlbumPageOf(self));
     if (!_albumID) return nil;
     __weak SGRAlbumHero *weakSelf = self;
     NSMutableArray<UIAccessibilityCustomAction *> *actions = [NSMutableArray arrayWithObject:
@@ -236,6 +230,12 @@ static void *kReadyContext = &kReadyContext;
 - (void)setAlbumID:(NSString *)albumID {
     if (!albumID || [albumID isEqualToString:_albumID]) return;
     _albumID = [albumID copy];
+    // Spotify's cover is concealed, so VoiceOver gets the hero as the album's cover, with the menu's actions. A
+    // podcast episode, which shares the header, has no album id and no element.
+    self.accessibilityElementsHidden = NO;
+    self.isAccessibilityElement = YES;
+    self.accessibilityLabel = @"Album cover";
+    self.accessibilityTraits = UIAccessibilityTraitImage;
     // Most albums have no picture of their own: one stat, and nothing is dispatched.
     if (!SGRAlbumHasCover(albumID)) return;
     _ownLoading = YES;
