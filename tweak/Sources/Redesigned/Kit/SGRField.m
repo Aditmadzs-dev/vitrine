@@ -136,10 +136,12 @@ const NSTimeInterval SGRFieldHoldLimit = 1.0;
     _backdrop.frame = CGRectMake(0, 0, bounds.size.width, [self backdropHeightNow]);
     _flow.frame = CGRectMake(0, 0, bounds.size.width, [self backdropHeightNow]);
     _fluidLayer.frame = painted;
-    _photoLayer.frame = painted;
-    _photoLayer.sublayers.firstObject.frame = _photoLayer.bounds;
     // The screen's part of it, so the copies turn about it and the shade ends at the screen's foot.
     _fluidLayer.visibleRect = CGRectMake(bleed.left, bleed.top, bounds.size.width, height);
+    // The photo fills the screen's part only, the same rectangle, so neither the bleed nor a plane that grows as
+    // the list scrolls enlarges it; the black field shows past it.
+    _photoLayer.frame = CGRectMake(0, 0, bounds.size.width, height);
+    _photoLayer.sublayers.firstObject.frame = _photoLayer.bounds;
     [CATransaction commit];
 }
 

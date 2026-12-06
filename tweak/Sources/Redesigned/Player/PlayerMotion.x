@@ -717,10 +717,11 @@ static BOOL beginTrack(NSString *track) {
 #pragma mark - the ⋯ menu's switch (Shared/Player/SpeedPitch.h)
 
 // Fluid, Animated, the Visualizer and Black share the field, so the menu moves between them without a restart
-// when the player launched on one of the first three. The other backgrounds are a field of another kind, chosen
-// on the Player page (PlayerSettings.m).
+// when the player launched on one of the first three and one of the four is stored. The other backgrounds are a
+// field of another kind, chosen on the Player page (PlayerSettings.m): with Photo stored the menu offers none.
 BOOL SGPlayerMenuOffersAnimatedArtwork(void) {
-    return sg_follower && SGRPlayerBackground() >= SGRPlayerBackgroundFluid;
+    SGRPlayerBackgroundKind kind = SGRPlayerBackground();
+    return sg_follower && kind >= SGRPlayerBackgroundFluid && kind <= SGRPlayerBackgroundBlack;
 }
 
 BOOL SGPlayerMenuAnimatedArtwork(void) {
