@@ -159,8 +159,8 @@ UIView *SGRPlayerEncoreGlyphIn(SGRGlyphButton *button, NSString *name) {
 // Spotify's Read Along page (Transcript_ReadAlongImpl.ReadAlongViewController), the one the episode page's
 // Episode Transcript row pushes, at spotify:readalong:<id>.
 static NSString *playingEpisode(void) {
-    NSArray<NSString *> *parts = [SGURIString(SGPlayerState().track.URI) componentsSeparatedByString:@":"];
-    return parts.count == 3 && [parts[1] isEqualToString:@"episode"] ? parts[2] : nil;
+    NSString *uri = SGURIString(SGPlayerState().track.URI), *prefix = @"spotify:episode:";
+    return [uri hasPrefix:prefix] && uri.length > prefix.length ? [uri substringFromIndex:prefix.length] : nil;
 }
 
 void SGRPlayerLyricsChanged(void) {
