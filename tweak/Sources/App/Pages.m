@@ -25,9 +25,10 @@
 #import "Redesigned/NowPlayingBar/NowPlayingBar.h"
 #import "Redesigned/Kit/SGRAccent.h"
 
-// Edited at each release: the main page's rows that wear "New", and the version this list is for. A list
-// for another version marks nothing.
-#define SGSettingsNewVersion @"1.0.0-beta.19"
+// Edited at each release: the main page's rows that wear "New", and the release this list ships in. That is
+// the version after the one in version.txt at the time of editing, since Release Please bumps version.txt
+// only when its release PR merges. A list for another version marks nothing.
+#define SGSettingsNewVersion @"1.0.0-beta.20"
 #define SGSettingsNewPages @[@"Player", @"Lyrics"]
 static NSString *const kNewSeenKey = @"spotifyglass.settingsNewSeen";
 static NSString *const kNewSeenVersionKey = @"spotifyglass.settingsNewSeenVersion";

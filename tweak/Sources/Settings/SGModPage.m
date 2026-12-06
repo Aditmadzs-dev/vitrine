@@ -373,10 +373,12 @@ static UIView *newCapsule(void) {
 }
 
 // The capsule goes when the title and the capsule would not both fit the card: the title keeps its room.
+// A row with info also has infoButtonBeside:'s 30pt ⓘ and 8pt gap there.
 static BOOL capsuleFits(SGModRow *row, UITableView *table, BOOL tile, UIView *capsule) {
     CGFloat card = table.bounds.size.width - table.layoutMargins.left - table.layoutMargins.right;
     CGFloat title = ceil([row.title sizeWithAttributes:@{NSFontAttributeName: SGTitleFont()}].width);
-    return (tile ? SGTileRowInset : 16) + title + 12 + capsule.bounds.size.width + 6 + SGChevronView().bounds.size.width + 16 <= card;
+    CGFloat info = row.info ? 30 + 8 : 0;
+    return (tile ? SGTileRowInset : 16) + title + 12 + info + capsule.bounds.size.width + 6 + SGChevronView().bounds.size.width + 16 <= card;
 }
 
 // What a row with a value and no page shows on the right: the value, after a swatch of the row's color

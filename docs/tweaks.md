@@ -1005,7 +1005,8 @@ under the signing and environment warnings: Redesigned UI, Appearance and Tab ba
 Library in the native look), Player, Lyrics, Albums and Artists; Karaoke, Spatial voice (where the iPhone reads headphone
 motion), Audio effects, AutoMix, Live Activity, AirPods gestures and Listening stats; Lock screen, Vibrations and Premium, ads &
 privacy; Labs and All flags; Mod. After an update the rows named in `App/Pages.m`'s `SGSettingsNewPages` (edited at each
-release, for the version in `SGSettingsNewVersion`) wear a "New" capsule until the page is opened, kept in `spotifyglass.settingsNewSeen`;
+release, for the version in `SGSettingsNewVersion`: the release the list ships in, which is the version after the one in
+version.txt at the time of editing) wear a "New" capsule until the page is opened, kept in `spotifyglass.settingsNewSeen`;
 a fresh install, search results, and a row with a value or too narrow for the capsule show none. It is checked in the simulator
 against harness/mod-settings/. The Appearance page has, in the native look, AMOLED (the redesign is always black), then the stored look's Accent color
 preset, a pull-down of Spotify, Apple Music and Custom read off the color stored (a color set before the presets
