@@ -411,21 +411,19 @@ static SGRSystemTabBar *makeBar(UIView *stockBar) {
 }
 
 // What the user gave each of Spotify's tabs (NavbarLayout.m), found by its label, which is also how the list names
-// it; NSNull for a tab with nothing given and for a tab of the mod's own. The list is read once for the whole bar:
+// it; NSNull for a tab with nothing given and for a tab of the mod's own. The list is cached in NavbarLayout.m:
 // fillBar runs on every pass of the bar.
 static NSArray *ownsOf(NSArray<UIView *> *sources) {
-    NSArray<NSDictionary *> *layout = SGEnabled(SGRKeyNavbar) ? SGRNavbarLayout() : nil;
-    BOOL any = NO;
-    for (NSDictionary *entry in layout) any |= !entry[SGRNavbarURI] && (entry[SGRNavbarCustomTitle] || entry[SGRNavbarIcon]);
+    NSArray<NSDictionary *> *owned = SGEnabled(SGRKeyNavbar) ? SGRNavbarOwnedStock() : nil;
     // The usual case: nothing given to any of them, and nil answers every index with nil.
-    if (!any) return nil;
+    if (!owned.count) return nil;
     NSMutableArray *owns = [NSMutableArray arrayWithCapacity:sources.count];
     for (UIView *source in sources) {
         id own = NSNull.null;
         NSString *label = [NSStringFromClass(source.class) isEqualToString:@"SGRTabItemView"] ? nil : labelIn(source).text;
-        if (label) for (NSDictionary *entry in layout) {
-            if (entry[SGRNavbarURI] || ![entry[SGRNavbarID] isEqual:label]) continue;
-            if (entry[SGRNavbarCustomTitle] || entry[SGRNavbarIcon]) own = entry;
+        if (label) for (NSDictionary *entry in owned) {
+            if (![entry[SGRNavbarID] isEqual:label]) continue;
+            own = entry;
             break;
         }
         [owns addObject:own];

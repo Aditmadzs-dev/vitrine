@@ -29,6 +29,9 @@ NSDictionary *SGRNavbarStockEntry(NSString *ident);
 extern NSString *const SGRNavbarHidden;  // NSNumber
 NSArray<NSDictionary *> *SGRNavbarLayout(void);
 void SGRSetNavbarLayout(NSArray<NSDictionary *> *layout);
+// The entries of the bar's list for Spotify's tabs that the user renamed or gave an icon. Cached until
+// SGRSetNavbarLayout; main thread only.
+NSArray<NSDictionary *> *SGRNavbarOwnedStock(void);
 // The tabs set apart at the trailing end of the bar (Split tabs): a list of entries of their own, apart from
 // SGRNavbarLayout's. A tab of the mod's own here is independent of the bar's; one of Spotify's can stand in one
 // place only, so it leaves the bar's list while it is here.

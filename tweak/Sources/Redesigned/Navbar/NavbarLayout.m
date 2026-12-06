@@ -27,8 +27,23 @@ NSArray<NSDictionary *> *SGRNavbarLayout(void) {
     return listOfKind(kNavbarLayout, NSDictionary.class);
 }
 
+// Kept between calls because the bar asks on every layout pass; main thread only. A reset or import restarts Spotify.
+static NSArray<NSDictionary *> *ownedStock;
+
 void SGRSetNavbarLayout(NSArray<NSDictionary *> *layout) {
     [NSUserDefaults.standardUserDefaults setObject:layout ?: @[] forKey:kNavbarLayout];
+    ownedStock = nil;
+}
+
+NSArray<NSDictionary *> *SGRNavbarOwnedStock(void) {
+    if (!ownedStock) {
+        NSMutableArray<NSDictionary *> *owned = [NSMutableArray array];
+        for (NSDictionary *entry in SGRNavbarLayout()) {
+            if (!entry[SGRNavbarURI] && (entry[SGRNavbarCustomTitle] || entry[SGRNavbarIcon])) [owned addObject:entry];
+        }
+        ownedStock = owned;
+    }
+    return ownedStock;
 }
 
 // A tab of the mod's own leaves the bar's list with its entry; one of Spotify's is named by its identity. The bar's order

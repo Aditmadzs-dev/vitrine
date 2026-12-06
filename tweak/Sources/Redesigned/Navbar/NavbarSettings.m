@@ -238,8 +238,10 @@ typedef NS_ENUM(NSInteger, SGRSplitSection) {
         SGFillCell(cell, @"Add a tab", nil, SGRAccent(), nil);
         cell.accessibilityTraits = UIAccessibilityTraitButton;
     } else if (path.section == SGRSplitSectionApart) {
-        NSDictionary *entry = _split[(NSUInteger)path.row];
-        SGFillCell(cell, entry[SGRNavbarTitle], nil, nil, nil);
+        NSDictionary *listed = _split[(NSUInteger)path.row];
+        // As on the bar (itemsFor): one of Spotify's tabs takes its rename and icon from the bar's list.
+        NSDictionary *entry = listed[SGRNavbarURI] ? listed : SGRNavbarStockEntry(listed[SGRNavbarID]) ?: listed;
+        SGFillCell(cell, SGRNavbarShownTitle(entry), nil, nil, nil);
         UIListContentConfiguration *content = (UIListContentConfiguration *)cell.contentConfiguration;
         content.image = glyphFor(entry, NO);
         content.imageProperties.tintColor = UIColor.whiteColor;
@@ -511,7 +513,9 @@ static NSArray<UITabBarItem *> *itemsFor(NSArray<NSDictionary *> *entries, BOOL 
     [_apart setItems:itemsFor(apart, names) animated:NO];
     _apart.selectedItem = nil;
     _apart.hidden = !apart.count;
-    self.accessibilityValue = [[shown valueForKey:SGRNavbarTitle] componentsJoinedByString:@", "];
+    NSMutableArray<NSString *> *spoken = [NSMutableArray array];
+    for (NSDictionary *entry in shown) [spoken addObject:SGRNavbarShownTitle(entry)];
+    self.accessibilityValue = [spoken componentsJoinedByString:@", "];
     [self setNeedsLayout];
 }
 
