@@ -21,3 +21,9 @@ UIViewController *SGNavbarPage(void);       // the tab editor of whichever look 
 // App language: the language of the mod's settings pages (Core/SGLanguage.h), and the name of the one chosen.
 UIViewController *SGLanguagePage(void);
 NSString *SGLanguageSummary(void);
+// Mod Settings' main page marks the pages a release added something to with a "New" capsule until they are
+// opened. The list and the opened ones are kept per version; a fresh install starts with every page opened.
+BOOL SGSettingsPageIsNew(NSString *title);
+void SGSettingsPageOpened(NSString *title);
+// Said once per launch, with whether this launch follows an update (App/Onboarding/Onboarding.x knows).
+void SGSettingsNewVersionStarted(BOOL updated);
