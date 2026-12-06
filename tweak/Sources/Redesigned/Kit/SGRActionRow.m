@@ -332,6 +332,9 @@ static BOOL indicatorOn(UIView *button, BOOL *found) {
     }
     NSString *word = source.accessibilityLabel ?: wordIn(source);
     if (word && ![self.accessibilityLabel isEqualToString:word]) self.accessibilityLabel = word;
+    // A show's bell says on or off in its value.
+    NSString *value = source.accessibilityValue;
+    if (value != self.accessibilityValue && ![value isEqualToString:self.accessibilityValue]) self.accessibilityValue = value;
     // Nothing is laid out when it changes from elsewhere (the ⋯ sheet), so it is read again as download is.
     [self sgr_followDownload:self.window ? 2 : 0];
 }
