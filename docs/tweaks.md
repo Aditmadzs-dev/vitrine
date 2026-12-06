@@ -336,11 +336,14 @@ Shared:
                   every AVAudioSessionRouteChangeNotification to another output (AudioEffects.x), a remembered output
                   gets its correction or None, and any other output takes off a correction that came on for one; a
                   pick made with nothing remembered and a curve of the user's own stay, and the master switch is
-                  never touched. A balance, -100 to 100, is kept the same way for each output (spotifyglass.audioBalance,
-                  {UID: percent}, no entry for centre): SGDSPEngineSetBalance turns the far side down after the effects
-                  and before the limiter, over a block, and does no work at centre; it is set when the engine starts and
-                  when the output changes (SGAutoEqOutputChanged), and only sounds while the master switch is on.
-                  Checked on the Mac by `harness/audio-effects/build.sh route`.
+                  never touched. Checked on the Mac by `harness/audio-effects/build.sh route`. A balance, -100 to 100,
+                  is kept the same way for each output (spotifyglass.audioBalance, {UID: percent}, no entry for
+                  centre; the slider is off until an output is known): SGDSPEngineSetBalance turns the far side down
+                  after the effects and before the limiter, over a block, and does no work at centre; it is set when
+                  the engine starts, and alone (SGDSPApply(SGKeyDSPBalance)) when the output changes
+                  (SGAutoEqOutputChanged) or the slider moves, and only sounds while the master switch is on. The
+                  engine's side is checked by `harness/audio-effects/build.sh` (checkBalance); route.m does not
+                  check it.
                   Tested on the Mac against harness/audio-effects/ and harness/autoeq/, the hook in the simulator
                   against its sim/, the page against harness/audio-effects-page/
     AutoMix/      Spotify's own Automix and Crossfade, which its player core does, set from one page (AutoMix.h lists

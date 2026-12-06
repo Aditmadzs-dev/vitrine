@@ -187,7 +187,7 @@ static void publishBalance(void) {
     id all = [NSUserDefaults.standardUserDefaults objectForKey:SGKeyDSPBalance];
     id value = [all isKindOfClass:NSDictionary.class] && sg_outputUID ? all[sg_outputUID] : nil;
     atomic_store(&sg_balance, [value isKindOfClass:NSNumber.class] ? MAX(-100, MIN(100, [value integerValue])) : 0);
-    SGDSPApply(SGKeyDSP);
+    SGDSPApply(SGKeyDSPBalance);
 }
 
 void SGAutoEqOutputChanged(NSString *uid, NSString *name) {
