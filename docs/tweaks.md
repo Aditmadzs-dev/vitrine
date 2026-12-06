@@ -1170,9 +1170,10 @@ never pass a translated text to `SGL` again: a translation can be spelled like a
 and would then be shown as that line's translation.
 
 Not translated, because their code does not call `SGL`: the tab editor and the other pages of the tab bar,
-the alerts of the redesign's Appearance page, the Sing card, error text that iOS or a server wrote,
-what VoiceOver reads as the step of the Live Activity preview, context menus, the tour and all text outside
-Mod Settings, including the Karaoke level in the player.
+the previews on the Vibrations and Live Activity pages, the Karaoke card, the headings and dates on the Updates
+page, error text that iOS or a server wrote, context menus, most of the tour, and all text outside Mod Settings,
+including the Karaoke level in the player. This list is not complete: the test language described below shows
+what a page leaves in English.
 
 A table is one C array, `const char *const SGLanguage_<code>[] = { … 0, };`, with one pair to a line:
 `"English", "translation",`. For new or changed English text, add or change the
