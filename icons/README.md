@@ -22,7 +22,7 @@ headless at 1024 × 1024 from the repository's root:
       Vitrine_Aqua=220 Vitrine_Lime=120 Vitrine_Gold=40
 
 `Vitrine_Disco.png` comes from the same page with seed 3. The light is mixed from three colors, and the
-page's `palette` address setting replaces them, as hex without `#`: here magenta, cyan and gold:
+page's `palette` address setting replaces them, as hex without `#`. Here they are magenta, cyan and gold:
 
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
       --window-size=1024,1024 --virtual-time-budget=60000 --screenshot=icons/Vitrine_Disco.png \
