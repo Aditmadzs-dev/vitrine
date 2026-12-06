@@ -154,6 +154,15 @@ static UIView *titleViewOf(UIView *row, BOOL *own) {
     return view;
 }
 
+// The view that holds the row's artists, of the kind its title is (titleViewOf): on Spotify 9.1.90 and later the label
+// RetrievalRowElementUI.Subtitle.Label. One lookup for the color and for the artist line, which keep the view under
+// one key.
+static UIView *subtitleViewOf(UIView *row) {
+    BOOL own;
+    titleViewOf(row, &own);
+    return SGRFindByIdentifier(row, own ? @"RetrievalRowElementUI.Subtitle.Label" : @"EncoreConsumerMobile.View.Granular.Subtitle", &kSubtitleKey);
+}
+
 void SGRAlbumSetArtist(UIView *view, NSString *artist) {
     UIView *page = SGRAlbumPageOf(view);
     NSString *known = objc_getAssociatedObject(page, &kArtistKey);
@@ -172,16 +181,15 @@ static void applyCredit(UIView *cell, UIView *row, UIView *page, CGFloat inset) 
     if (!album) return;
     // The content's own pass first: a new row has no size in its text before it.
     [((UICollectionViewCell *)cell).contentView layoutIfNeeded];
-    // Tree of 9.1.90's album page: the artists are the label RetrievalRowElementUI.Subtitle.Label, the badge a view
-    // of the class …BadgesView.ExplicitBadge beside it.
     BOOL own;
     UILabel *title = onlyLabel(titleViewOf(row, &own));
-    UIView *subtitle = SGRFindByIdentifier(row, own ? @"RetrievalRowElementUI.Subtitle.Label" : @"EncoreConsumerMobile.View.Granular.Subtitle", &kSubtitleKey);
+    UIView *subtitle = subtitleViewOf(row);
     UILabel *artist = onlyLabel(subtitle);
     if (!title || !artist || !SGRCreditRepeatsAlbum(album, artist.text, title.text)) return;
     // Mid animation the title's frame is not where it is going.
     if (!CGAffineTransformIsIdentity(title.transform) || title.layer.animationKeys.count) return;
 
+    // Tree of 9.1.90's album page: the badge is a view of the class …BadgesView.ExplicitBadge beside the artists.
     UIView *badge = own ? SGFindRemembered(row, &kBadgeKey, ^BOOL(UIView *v) { return SGClassNamed(v.class, @"ExplicitBadge"); })
                         : SGRFindByIdentifier(row, @"Components.UI.ExplicitIcon", &kBadgeKey);
     if (badge && (badge.hidden || badge.alpha < 0.01 || CGRectIsEmpty(badge.bounds))) badge = nil;
@@ -407,7 +415,7 @@ static void applyRow(UIView *cell, UIView *page) {
         if (v == cell) break;
     }
 
-    UIView *subtitle = SGRFindByIdentifier(row, @"EncoreConsumerMobile.View.Granular.Subtitle", &kSubtitleKey);
+    UIView *subtitle = subtitleViewOf(row);
     SGForEachView(subtitle, ^(UIView *v) {
         if (![v isKindOfClass:UILabel.class]) return;
         UILabel *label = (UILabel *)v;
