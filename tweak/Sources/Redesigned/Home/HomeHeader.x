@@ -171,9 +171,9 @@ static BOOL chosen(UIControl *chip) {
 static char kFollowingHeaderKey, kFollowingChipKey;
 BOOL SGRHomeFollowingFeed(UIView *view) {
     UIResponder *r = view;
-    while (r && !([r isKindOfClass:UIViewController.class] && [NSStringFromClass(r.class) containsString:@"FunkisViewController"])) r = r.nextResponder;
+    while (r && !([r isKindOfClass:UIViewController.class] && SGClassNamed(r.class, @"FunkisViewController"))) r = r.nextResponder;
     UIView *header = SGFindRemembered(((UIViewController *)r).view, &kFollowingHeaderKey, ^BOOL(UIView *v) {
-        return [NSStringFromClass(v.class) containsString:@"HomeHeaderElement"];
+        return SGClassNamed(v.class, @"HomeHeaderElement");
     });
     UIView *chip = SGRFindByIdentifier(header, @"home-feed-music-following-chip", &kFollowingChipKey);
     return [chip isKindOfClass:UIControl.class] && chosen((UIControl *)chip);
