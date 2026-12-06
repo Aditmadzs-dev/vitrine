@@ -332,9 +332,6 @@ static BOOL indicatorOn(UIView *button, BOOL *found) {
     }
     NSString *word = source.accessibilityLabel ?: wordIn(source);
     if (word && ![self.accessibilityLabel isEqualToString:word]) self.accessibilityLabel = word;
-    // A show's bell says on or off in its value.
-    NSString *value = source.accessibilityValue;
-    if (value != self.accessibilityValue && ![value isEqualToString:self.accessibilityValue]) self.accessibilityValue = value;
     // Nothing is laid out when it changes from elsewhere (the ⋯ sheet), so it is read again as download is.
     [self sgr_followDownload:self.window ? 2 : 0];
 }
@@ -380,7 +377,12 @@ static BOOL indicatorOn(UIView *button, BOOL *found) {
 
     if (self.readState) {
         BOOL on = NO;
-        if (self.readState(&on)) [self sgr_showOn:on off:self.stateOffSymbol on:self.stateOnSymbol source:source];
+        if (self.readState(&on)) {
+            [self sgr_showOn:on off:self.stateOffSymbol on:self.stateOnSymbol source:source];
+            // A show's bell says on or off in its value.
+            NSString *value = source.accessibilityValue;
+            if (value != self.accessibilityValue && ![value isEqualToString:self.accessibilityValue]) self.accessibilityValue = value;
+        }
         else [self sgr_followDownload:self.window ? 2 : 0];
         BOOL known = _stateShown >= 0;
         if (_glyph.hidden == known) _glyph.hidden = !known;

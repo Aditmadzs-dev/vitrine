@@ -555,8 +555,10 @@ static SGRHeaderInfo *applyInfo(UIView *header, UIView *page, NSString **artist,
     // rest and left the page with no way to follow it: Follow takes the capsule, its word Spotify's, and the bell
     // says on or off by being selected. Explore, the video feed's door, is left out.
     UIView *follow = add || download ? nil : SGRFindByIdentifier(header, @"Curation.FollowButtonElementKit.FollowButton", &kFollowKey);
-    if (follow) {
-        UIView *bell = SGRFindByIdentifier(header, @"Components.UI.NotificationButton", &kBellKey);
+    // The template serves playlists and episodes too: only a show's row has the bell or settings beside Follow.
+    UIView *bell = follow ? SGRFindByIdentifier(header, @"Components.UI.NotificationButton", &kBellKey) : nil;
+    UIView *settings = follow ? SGRFindByIdentifier(header, @"SettingsButton", &kSettingsKey) : nil;
+    if (bell || settings) {
         if (!info.trailingState) {
             info.leadingFallback = [UIImage systemImageNamed:@"gearshape"];
             info.trailingOffSymbol = @"bell";
@@ -569,9 +571,11 @@ static SGRHeaderInfo *applyInfo(UIView *header, UIView *page, NSString **artist,
                 return YES;
             };
         }
-        [info showShuffle:SGRFindByIdentifier(header, @"SettingsButton", &kSettingsKey) play:follow trailing:bell.hidden ? nil : bell
+        [info showShuffle:settings play:follow trailing:bell.hidden ? nil : bell
          trailingFallback:nil playColor:SGRAlbumFieldColor(header)];
     } else {
+        info.trailingState = nil;
+        info.leadingFallback = nil;
         [info showShuffle:shuffle play:play trailing:add ?: download
          trailingFallback:[UIImage systemImageNamed:add ? @"plus" : @"arrow.down"] playColor:SGRAlbumFieldColor(header)];
     }
