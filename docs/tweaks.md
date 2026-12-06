@@ -710,8 +710,8 @@ Redesigned:
                   like, and whatever it adds next -- but the album's own line and its copyright, each section back
                   once its switch on the Albums page is off (told apart by its English heading; in another
                   language Everything else covers them all; Album.h lists its files). A podcast's episode page is the same template, so it is given the same field, and what it
-                  paints over it is taken off. A podcast show's page uses the album page's template too, but has no Play, shuffle or Add.
-                  The row of buttons under its title is a gear that opens the show's settings, a Follow capsule in the middle that reads Follow or Following
+                  paints over it is taken off. A podcast show's page uses the album page's template too, but Spotify gives it no Play, Shuffle or Add to library button.
+                  The row of buttons under its title is, in order, a gear that opens Spotify's settings page for the show, a Follow capsule that reads Follow or Following
                   (Spotify's own text), and a bell for new-episode notifications, drawn filled while they are on. Laid out on the Mac against harness/album/
     Artist/       the artist page on the same field and header (Artist.h lists its files), its Music / Video / Merch
                   strip gone so the Music list is the page, and off that list its videos (on until switched off) and,
