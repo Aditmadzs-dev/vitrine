@@ -1,6 +1,6 @@
 // An album's own cover: a picture the user picks for one album, kept as Application Support/Vitrine/Covers/<album id>.jpg
 // (the base-62 id of its spotify:album: URI), its longest side at most kCoverSide pixels. A video the user picks is kept
-// beside it as <album id>.mov, .mp4 or .m4v, and the .jpg is its first frame. AlbumHeader.x shows them in place of
+// beside it as <album id>.mp4, at most 1920x1080, and the .jpg is its first frame. AlbumHeader.x shows them in place of
 // Spotify's cover and offers the pick and the removal on a long press of the cover.
 //
 // The album page has no URI of its own: the page's view controller holds it, in template.creativeWork.uri, which

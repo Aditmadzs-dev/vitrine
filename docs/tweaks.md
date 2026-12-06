@@ -602,7 +602,7 @@ Redesigned:
                   cross over as one comes and the other goes, the clip from its poster frame before the video has
                   decoded one, and the Fluid field under a clip holds still and, once the clip has faded in, is hidden
                   (SGRArtworkField's covered); the menu switches between Animated, Fluid, the Visualizer and Black without
-                  a restart (not when the player launched on Still, Colors or Black). The clip holds its frame while the song is paused, goes while
+                  a restart (not when the player launched on Still, Colors or Black, nor while Photo is stored). The clip holds its frame while the song is paused, goes while
                   Spotify's music video shows, is given up when it has drawn nothing in 5 s on screen, and on a skip
                   stays a moment for the next track's to cross over it. Under Reduce Motion and in Low Power Mode no
                   clip plays: the cover stays over Fluid. A black gradient dims the clip by its brightness (the 75th
@@ -704,11 +704,15 @@ Redesigned:
                   controls -- play and shuffle float over the album page outside its header, so they are concealed
                   there and the row carries the Kit's stand-ins, which draw their glyph and fire them. A long press of the
                   cover offers Choose picture (the system photo picker, Kit/SGRPhotoPick.h, shared with the player's Photo
-                  background), Choose video and, with one set, Remove picture or Remove video. The picture is kept as
+                  background), Choose video and, with one set, Remove picture or Remove video (VoiceOver offers the same as
+                  actions of the cover; a picture of more than 100 megapixels is refused before it is decoded, with an
+                  alert). The picture is kept as
                   Application Support/Vitrine/Covers/<album id>.jpg, its longest side at most 1280 px, the id read from the
                   page controller's spotify:album: URI (AlbumCover.m), and it replaces Spotify's cover in the hero and so
-                  gives the page field its color. A video is copied as it is (only .mov, .mp4 or .m4v; one of a minute or
-                  less, a longer one gets an alert) beside it as <album id>.<extension>, and the .jpg is its first frame.
+                  gives the page field its color. A video (one of a minute or less, any container AVFoundation reads; a
+                  longer one, or one that cannot be converted, gets an alert) is exported as an MP4 of at most 1920x1080,
+                  its audio kept, beside it as <album id>.mp4, and the .jpg is its first frame. Scaling and exporting run
+                  outside the lock that orders the picks, which covers only the file swap.
                   Picking one kind deletes the other kind's file. A page without an own cover costs one file check. The
                   video plays muted and looping where an animated cover would, under the same conditions and only with
                   the Albums page's Animated covers switch on; otherwise its first frame shows. Apple Music's animated cover is not fetched or played
@@ -1070,7 +1074,7 @@ PlayerSettings.m): the background chosen edge to edge, and over its foot the cov
 for Animated while the player has no clip, the card looks the playing track's up itself while it is on screen
 (SGMotionClipFor, the player's sources, size and Low Data Mode, into the store the player reads), Fluid until it
 is in, then the clip over it, poster first (harness/player/ `preview`);
-under it a segmented control of the seven backgrounds (Still, Colors, Fluid, Animated, Visualizer, Black, Photo, changing the card at once; Black is plain #000000 with no color read from the cover, no backdrop and no display link, in the player and in the landscape lyrics, SGRArtworkField's solidBlack; Photo is a picture picked from the photo library through the system picker with the Choose photo row, scaled down to the screen's longer side in pixels, stored as Application Support/Vitrine/Player/Photo.jpg (a new pick replaces the file) and drawn with nothing moving, aspect-fill under a 50 % black veil over black, the `photo` property of SGRArtworkField in Redesigned/Kit/SGRField.h; the player and the card are plain black while no picture is stored or the file cannot be read; like Still, Colors and Black, choosing Photo changes the player at the next launch of Spotify)
+under it a segmented control of the seven backgrounds (Still, Colors, Fluid, Animated, Visualizer, Black, Photo, changing the card at once; Black is plain #000000 with no color read from the cover, no backdrop and no display link, in the player and in the landscape lyrics, SGRArtworkField's solidBlack; Photo is a picture picked from the photo library through the system picker with the Choose photo row, scaled down to what aspect-fills the screen in pixels (at most twice the screen's longer side, so a panorama stays small), stored as Application Support/Vitrine/Player/Photo.jpg (a new pick replaces the file, and of two quick picks the newer wins) and drawn with nothing moving, aspect-fill over the screen's part of the field under a 50 % black veil over black, read from its file off the main thread when the player first opens, the `photo` property of SGRArtworkField in Redesigned/Kit/SGRField.h; the player and the card are plain black while no picture is stored or the file cannot be read; like Still, Colors and Black, choosing Photo changes the player at the next launch of Spotify)
 with a note on what the one picked does, Artwork sources and Download in Low Data Mode while Animated is chosen,
 while Fluid is chosen its five sliders and a red Reset (Redesigned/Kit/SGRFluid.h, spotifyglass.redesign.fluid.*):
 Speed (25-300 %, how fast the four blurred copies turn, picked up from the angle each is at), Warp (0-100 %, how

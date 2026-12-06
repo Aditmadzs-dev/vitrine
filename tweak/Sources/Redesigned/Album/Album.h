@@ -79,5 +79,5 @@ void SGRAlbumLoadCover(NSString *albumID, void (^done)(UIImage *image, NSURL *cl
 void SGRAlbumPickCover(NSString *albumID, void (^done)(UIImage *image));
 // The system video picker; `done` gets the video's first frame and the stored copy (Kit/SGRPhotoPick.h).
 void SGRAlbumPickClip(NSString *albumID, void (^done)(UIImage *still, NSURL *clip));
-// The picture and the video, off the main thread.
+// The picture and the video; a pick of them still being scaled is dropped.
 void SGRAlbumRemoveCover(NSString *albumID);

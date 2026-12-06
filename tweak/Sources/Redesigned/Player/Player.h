@@ -69,7 +69,8 @@ void SGRPlayerFieldSetBackground(SGRArtworkField *field, SGRPlayerBackgroundKind
 
 #pragma mark - the Photo background (PlayerPhoto.m)
 
-// The stored picture, decoded once and kept; nil when none was picked.
+// The stored picture, decoded once off the main thread and kept; nil when none was picked and until it is decoded
+// (the player's field gets it then).
 UIImage *SGRPlayerPhoto(void);
 // Opens the system photo picker over the top controller. The picked image replaces the stored one, then `done`
 // runs on main. A picture that cannot be read or written is logged, leaves the old one and does not run `done`.

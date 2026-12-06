@@ -94,5 +94,5 @@ void SGRArtistPickLogo(NSString *artistID, void (^done)(void)) {
 }
 
 void SGRArtistRemoveLogo(NSString *artistID) {
-    SGRRemovePhotoNow(logoURL(artistID));
+    SGRRemovePhoto(logoURL(artistID));
 }
