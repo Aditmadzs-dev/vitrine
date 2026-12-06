@@ -77,7 +77,7 @@ NSArray<SGModRow *> *SGRAppearanceRows(void) {
 SGModSection *SGRGlassSection(void) {
     if (SGBelowiOS26()) return nil;
     NSArray<NSString *> *styles = @[@"Regular", @"Clear"];
-    SGModRow *style = SGMenuRow(@"Glass", styles, ^NSString *{ return styles[SGInt(SGRKeyGlassStyle, 0) == 1 ? 1 : 0]; },
+    SGModRow *style = SGMenuRow(@"Glass", styles, ^NSString *{ return styles[SGRGlassStyle()]; },
                                 ^(NSInteger index) { SGSetInt(SGRKeyGlassStyle, index); });
     return SGNotedSection(@"Liquid Glass", @[
         SGWithSymbol(style, @"circle.lefthalf.filled"),

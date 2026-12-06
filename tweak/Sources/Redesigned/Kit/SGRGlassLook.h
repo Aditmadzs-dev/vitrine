@@ -7,3 +7,4 @@
 #define SGRKeyGlassTouch @"spotifyglass.redesign.glassTouch"   // off: the glass does not react to touch
 
 SGModSection *SGRGlassSection(void);   // nil below iOS 26
+NSInteger SGRGlassStyle(void);          // the stored style, 0 or 1
