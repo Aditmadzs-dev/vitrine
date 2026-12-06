@@ -720,7 +720,10 @@ void SGRPlayerLowerRow(UIView *row) {
     CGFloat middle = [stack convertPoint:row.center toView:player].y;
     CGFloat height = player.bounds.size.height;
     CGFloat target = height - MAX(window.safeAreaInsets.bottom + kRowAboveSafeArea, kRowMinBottom);
-    CGFloat move = MAX(0, round(target - middle));
+    // An iPad's player is a column beside the page that scrolls on to the cards, so its row stays where Spotify puts
+    // it: lowered, it went below the screen.
+    BOOL column = row.traitCollection.horizontalSizeClass == UIUserInterfaceSizeClassRegular;
+    CGFloat move = column ? 0 : MAX(0, round(target - middle));
     CGAffineTransform down = CGAffineTransformMakeTranslation(0, move);
     if (!CGAffineTransformEqualToTransform(row.transform, down)) row.transform = down;
 
