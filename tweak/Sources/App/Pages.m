@@ -24,6 +24,7 @@
 #import "Redesigned/Navbar/Navbar.h"
 #import "Redesigned/NowPlayingBar/NowPlayingBar.h"
 #import "Redesigned/Kit/SGRAccent.h"
+#import "Redesigned/Kit/SGRGlassLook.h"
 
 NSString *const SGRedesignedUIInfo = @"The newest version of Vitrine, leaning toward Apple Music's style. It is not compatible with the legacy look's settings.\n\nThe legacy look gives you more freedom, yet still looks like Spotify.";
 
@@ -90,10 +91,13 @@ UIViewController *SGAppearancePage(void) {
     NSMutableArray<SGModRow *> *everywhere = [NSMutableArray arrayWithArray:SGAppFontRows()];
     SGModRow *icon = SGAppIconRow();
     if (icon) [everywhere addObject:icon];
-    return [[SGModPage alloc] initWithTitle:@"Appearance" intro:SGRestartNote sections:@[
+    NSMutableArray<SGModSection *> *sections = [@[
         SGSection(nil, SGRedesignedUIStored() ? SGRAppearanceRows() : SGNativeAppearanceRows()),
-        SGSection(nil, everywhere),
-    ] footer:nil];
+    ] mutableCopy];
+    SGModSection *glass = SGRedesignedUIStored() ? SGRGlassSection() : nil;
+    if (glass) [sections addObject:glass];
+    [sections addObject:SGSection(nil, everywhere)];
+    return [[SGModPage alloc] initWithTitle:@"Appearance" intro:SGRestartNote sections:sections footer:nil];
 }
 
 UIViewController *SGNavbarPage(void) {

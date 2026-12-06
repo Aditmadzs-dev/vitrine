@@ -1009,7 +1009,11 @@ against harness/mod-settings/. The Appearance page has, in the native look, AMOL
 preset, a pull-down of Spotify, Apple Music and Custom read off the color stored (a color set before the presets
 existed reads as Custom, Apple Music's red as Apple Music), and Accent color, the hex and a swatch of the color in
 effect, which opens the system picker in a sheet that stores only from its checkmark, as Custom. The custom color is
-kept aside while a preset is in place, so Custom brings it back. Last come the Font, under either look and on any
+kept aside while a preset is in place, so Custom brings it back. From iOS 26 a Liquid Glass section follows (`SGRGlassSection`):
+Glass, Regular or Clear (`spotifyglass.redesign.glassStyle`, 0 or 1), Tint glass (`spotifyglass.redesign.glassTint`, a 20% tint of the
+accent color) and Glass reacts to touch (`spotifyglass.redesign.glassTouch`, sets `UIGlassEffect.interactive`); all default off or Regular,
+which is the look before the section existed. `Redesigned/Kit/SGRGlassLook.x` reads them once at launch and passes them to
+`SGGlassSetLook` (`Core/SGGlass.h`), which `SGGlassEffect()` applies. Effects built outside `SGGlassEffect()` ignore them, and so does the tab bar, whose glass UIKit draws. Last come the Font, under either look and on any
 iOS, below 26 too, a page of its own with each choice drawn in itself: Default (Spotify's), San Francisco, SF
 Rounded, New York and SF Mono; More fonts, the families iOS carries of a fixed few (Avenir Next to American
 Typewriter), each weight taken as the family's nearest face; and Your fonts, the files of one family (.ttf, .otf, .ttc or .otc, picked
