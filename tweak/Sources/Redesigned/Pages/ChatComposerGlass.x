@@ -73,7 +73,7 @@ static void glassComposer(UIViewController *page) {
     UIView *content = SGRChildNamed(bar, @"_UINavigationBarContentView");
     UIView *title = SGRChildNamed(content, @"_UINavigationBarTitleControl");
     SGForEachView(title, ^(UIView *v) {
-        if ([NSStringFromClass(v.class) isEqualToString:@"SPTEncoreIconView"] &&
+        if (SGClassIs(v.class, @"SPTEncoreIconView") &&
             v.bounds.size.width <= 14 && v.bounds.size.height <= 14 &&
             v.bounds.size.width > 1) SGRConceal(v);
     });

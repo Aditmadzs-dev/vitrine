@@ -16,11 +16,13 @@ BOOL SGShownUnder(UIView *view, UIView *root);
 BOOL SGIsRow(UIView *view);
 // The first row (SGIsRow) under `host`.
 UIStackView *SGRowIn(UIView *host);
-// Whether `cls`'s name contains `marker`, worked out once per class and marker. Main thread only. `marker`
-// must be a string literal: answers are kept by its address.
+// Whether `cls`'s name contains `marker`, worked out once per class and marker, on any thread. `marker` must be a
+// string literal: answers are kept by its address.
 BOOL SGClassNamed(Class cls, NSString *marker);
-// Whether `cls`'s name ends with `suffix`, kept as SGClassNamed keeps its answers, by the same rules.
+// Whether `cls`'s name ends with, is exactly, or starts with the literal, kept as SGClassNamed keeps its answers.
 BOOL SGClassEndsWith(Class cls, NSString *suffix);
+BOOL SGClassIs(Class cls, NSString *name);
+BOOL SGClassStartsWith(Class cls, NSString *prefix);
 // Whether any view under `root` has `marker` in its class name.
 BOOL SGHasClass(UIView *root, NSString *marker);
 // The first view under `root` (itself included) that `match` accepts, remembered weakly on `root` under

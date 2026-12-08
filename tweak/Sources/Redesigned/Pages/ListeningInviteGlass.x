@@ -36,7 +36,7 @@ static void dressInvite(UIView *host) {
         disc.frame = frame;
     }
     for (UIView *sub in button.subviews) {
-        if (![NSStringFromClass(sub.class) isEqualToString:@"SPTEncoreLabel"] ||
+        if (!SGClassIs(sub.class, @"SPTEncoreLabel") ||
             ![sub.accessibilityLabel isEqualToString:@"Invite Friends"]) continue;
         if (fabs(sub.frame.origin.y - 68) > 0.5) {
             CGRect frame = sub.frame;
@@ -57,7 +57,7 @@ static void dressInvite(UIView *host) {
     // not enlarge or centre the glyph. Hide that icon and draw a centred
     // system symbol above the glass; leave the tap target and label intact.
     for (UIView *sub in disc.subviews) {
-        if ([NSStringFromClass(sub.class) isEqualToString:@"SPTEncoreIconView"])
+        if (SGClassIs(sub.class, @"SPTEncoreIconView"))
             SGRConceal(sub);
     }
     SGRGlassFlatBox(disc, &kInviteGlass, NO);

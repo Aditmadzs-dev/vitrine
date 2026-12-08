@@ -1,5 +1,6 @@
 #import "SGViewTree.h"
 #import <objc/runtime.h>
+#import <os/lock.h>
 
 void SGForEachView(UIView *view, void (^fn)(UIView *)) {
     fn(view);
@@ -52,30 +53,50 @@ UIStackView *SGRowIn(UIView *host) {
     return (UIStackView *)SGFirstView(host, ^BOOL(UIView *v) { return SGIsRow(v); });
 }
 
+typedef NS_ENUM(NSInteger, SGNameTest) { SGNameContains, SGNameEndsWith, SGNameIs, SGNameStartsWith };
+
 // One answer per class and marker, kept in `cache`. Markers are literals, so the outer level goes by the pointer and
-// never hashes the string.
-static BOOL classAnswer(NSMapTable<NSString *, NSMutableDictionary *> *__strong *cache, Class cls, NSString *marker, BOOL suffix) {
+// never hashes the string. The lock lets a layer's paint hook ask off the main thread.
+static BOOL classAnswer(NSMapTable<NSString *, NSMutableDictionary *> *__strong *cache, Class cls, NSString *marker, SGNameTest test) {
     if (!cls || !marker) return NO;
+    static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT;
+    os_unfair_lock_lock(&lock);
     if (!*cache) *cache = [NSMapTable mapTableWithKeyOptions:NSPointerFunctionsOpaqueMemory | NSPointerFunctionsOpaquePersonality
                                                 valueOptions:NSPointerFunctionsStrongMemory];
     NSMutableDictionary *answers = [*cache objectForKey:marker];
     if (!answers) [*cache setObject:(answers = [NSMutableDictionary dictionary]) forKey:marker];
     NSNumber *answer = answers[(id<NSCopying>)cls];
-    if (!answer) {
-        NSString *name = NSStringFromClass(cls);
-        answers[(id<NSCopying>)cls] = answer = @(suffix ? [name hasSuffix:marker] : [name containsString:marker]);
-    }
-    return answer.boolValue;
+    os_unfair_lock_unlock(&lock);
+    if (answer) return answer.boolValue;
+    NSString *name = NSStringFromClass(cls);
+    BOOL yes = test == SGNameContains ? [name containsString:marker]
+             : test == SGNameEndsWith ? [name hasSuffix:marker]
+             : test == SGNameIs ? [name isEqualToString:marker]
+             : [name hasPrefix:marker];
+    os_unfair_lock_lock(&lock);
+    answers[(id<NSCopying>)cls] = @(yes);
+    os_unfair_lock_unlock(&lock);
+    return yes;
 }
 
 BOOL SGClassNamed(Class cls, NSString *marker) {
     static NSMapTable *cache;
-    return classAnswer(&cache, cls, marker, NO);
+    return classAnswer(&cache, cls, marker, SGNameContains);
 }
 
 BOOL SGClassEndsWith(Class cls, NSString *suffix) {
     static NSMapTable *cache;
-    return classAnswer(&cache, cls, suffix, YES);
+    return classAnswer(&cache, cls, suffix, SGNameEndsWith);
+}
+
+BOOL SGClassIs(Class cls, NSString *name) {
+    static NSMapTable *cache;
+    return classAnswer(&cache, cls, name, SGNameIs);
+}
+
+BOOL SGClassStartsWith(Class cls, NSString *prefix) {
+    static NSMapTable *cache;
+    return classAnswer(&cache, cls, prefix, SGNameStartsWith);
 }
 
 BOOL SGHasClass(UIView *root, NSString *marker) {

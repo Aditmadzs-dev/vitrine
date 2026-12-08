@@ -168,7 +168,7 @@ static NSArray<UIControl *> *modRowsIn(UIView *slot) {
     NSMutableArray<UIControl *> *rows = [NSMutableArray array];
     for (UIView *view in [slot isKindOfClass:UIControl.class] ? @[slot] : slot.subviews) {
         if ([view isKindOfClass:UIControl.class] && SGRContextMenuShows(view) && view.accessibilityLabel.length
-            && [NSStringFromClass(view.class) hasPrefix:@"SG"]) [rows addObject:(UIControl *)view];
+            && SGClassStartsWith(view.class, @"SG")) [rows addObject:(UIControl *)view];
     }
     return rows;
 }

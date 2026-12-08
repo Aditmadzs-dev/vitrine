@@ -173,7 +173,7 @@ static void clearOpaqueAbove(UIView *view) {
 
 // Glass is the mod's own: a visual effect view or a view of ours (SGLegacyGlassView and its body, rim and dim).
 static BOOL isGlass(UIView *view) {
-    return [view isKindOfClass:UIVisualEffectView.class] || [NSStringFromClass(view.class) hasPrefix:@"SG"];
+    return [view isKindOfClass:UIVisualEffectView.class] || SGClassStartsWith(view.class, @"SG");
 }
 
 // Every view below `view`, whatever its width: the opaque flag and a page-black fill on narrow views inside a row
@@ -516,7 +516,7 @@ static void shareScrollChrome(UIView *scroll) {
 static void sortChrome(UIViewController *controller) {
     if (SGRSheetPaneOf(controller.viewIfLoaded)) return;
     UIPresentationController *presentation = controller.presentationController;
-    if (![NSStringFromClass(presentation.class) isEqualToString:@"SPTSortingFilteringPresentationController"]) return;
+    if (!SGClassIs(presentation.class, @"SPTSortingFilteringPresentationController")) return;
     UIView *card = presentation.presentedView;
     if (card.bounds.size.width > 1) SGRGlassSheetView(card);
 }

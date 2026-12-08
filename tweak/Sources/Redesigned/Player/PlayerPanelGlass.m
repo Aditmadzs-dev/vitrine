@@ -34,7 +34,7 @@ static NSArray<UIView *> *chromeBlurs(UIView *content) {
     UIView *branch = content;
     UIView *host = content.superview;
     for (int depth = 0; host && depth < 5; depth++, branch = host, host = host.superview) {
-        if ([host isKindOfClass:UIWindow.class] || [NSStringFromClass(host.class) isEqualToString:@"UITransitionView"]) break;
+        if ([host isKindOfClass:UIWindow.class] || SGClassIs(host.class, @"UITransitionView")) break;
         for (UIView *sub in host.subviews) {
             if (sub == branch) continue;
             SGForEachView(sub, ^(UIView *view) {

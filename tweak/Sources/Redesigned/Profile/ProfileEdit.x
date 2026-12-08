@@ -59,7 +59,7 @@ static void dressBar(UINavigationController *navigation) {
 
     // Cancel and Save: a _UIButtonBarButton in each _UIButtonBarStackView, the label in its _UIModernBarButton.
     for (UIView *stack in content.subviews) {
-        if (![NSStringFromClass(stack.class) isEqualToString:@"_UIButtonBarStackView"]) continue;
+        if (!SGClassIs(stack.class, @"_UIButtonBarStackView")) continue;
         for (UIView *item in stack.subviews) {
             UIView *button = SGRChildNamed(item, @"_UIModernBarButton") ?: item;
             glassCapsule(button, labelIn(button), &kButtonGlassKey, kButtonPadding, kButtonHeight, bar);

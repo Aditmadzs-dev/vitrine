@@ -101,7 +101,7 @@ static void dressReleases(UIViewController *page) {
     filters.backgroundColor = UIColor.clearColor;
     filters.layer.backgroundColor = NULL;
     SGForEachView(filters, ^(UIView *v) {
-        if ([NSStringFromClass(v.class) isEqualToString:@"EncoreConsumerMobile_BaseKit.FilterChipView"])
+        if (SGClassIs(v.class, @"EncoreConsumerMobile_BaseKit.FilterChipView"))
             glassReleaseChip(v);
         else if (SGClassEndsWith(v.class, @"ClearChipView"))
             glassReleaseClearChip(v);

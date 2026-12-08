@@ -381,14 +381,14 @@ static void glassChips(UIView *header) {
     UIView *chips = SGRFindByIdentifier(header, @"Components.UI.FilterChips", &kChipsKey);
     if (!chips) return;
     SGForEachView(chips, ^(UIView *v) {
-        if (![NSStringFromClass(v.class) isEqualToString:@"EncoreConsumerMobile_BaseKit.FilterChipView"] && !isClearChip(v)) return;
+        if (!SGClassIs(v.class, @"EncoreConsumerMobile_BaseKit.FilterChipView") && !isClearChip(v)) return;
         glassChip(v);
         watchChip(v);
     });
 }
 
 static BOOL isChipView(UIView *view) {
-    return [NSStringFromClass(view.class) isEqualToString:@"EncoreConsumerMobile_BaseKit.FilterChipView"];
+    return SGClassIs(view.class, @"EncoreConsumerMobile_BaseKit.FilterChipView");
 }
 
 // Only the chips of a library header or a folder's, the search results' and the Find page's of the Add songs sheet
