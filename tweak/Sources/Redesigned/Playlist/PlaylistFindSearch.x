@@ -17,9 +17,8 @@ static const CGFloat kCancelPadding = 6;
 static UIView *searchFieldBoxIn(UIView *bar) {
     UIView *cached = objc_getAssociatedObject(bar, &kBoxKey);
     if (cached && cached.superview) return cached;
-    __block UIView *found = nil;
-    SGForEachView(bar, ^(UIView *v) {
-        if (!found && [NSStringFromClass(v.class) containsString:@"SearchBarSearchFieldBackgroundView"]) found = v;
+    __block UIView *found = SGFirstView(bar, ^BOOL(UIView *v) {
+        return [NSStringFromClass(v.class) containsString:@"SearchBarSearchFieldBackgroundView"];
     });
     if (found) objc_setAssociatedObject(bar, &kBoxKey, found, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return found;
@@ -31,10 +30,11 @@ static UIView *cancelIn(UIView *bar, UIView *box) {
     // The field is the box's parent (the text field holding the background, the magnifier and the clear button).
     UIView *field = box.superview != bar ? box.superview : box;
     __block UIView *found = nil;
-    SGForEachView(bar, ^(UIView *v) {
-        if (found || ![v isKindOfClass:UIButton.class] || v.bounds.size.width < 1 || v.bounds.size.width > 140) return;
-        if (field && [v isDescendantOfView:field]) return;
+    SGFirstView(bar, ^BOOL(UIView *v) {
+        if (![v isKindOfClass:UIButton.class] || v.bounds.size.width < 1 || v.bounds.size.width > 140) return NO;
+        if (field && [v isDescendantOfView:field]) return NO;
         found = v;
+        return found != nil;
     });
     return found;
 }

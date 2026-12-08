@@ -716,9 +716,8 @@ static BOOL isMoving(UIView *view) {
 }
 
 static UIImageView *glyphView(UIView *button) {
-    __block UIImageView *glyph = nil;
-    SGForEachView(button, ^(UIView *v) {
-        if (!glyph && [v isKindOfClass:UIImageView.class] && !v.hidden && ((UIImageView *)v).image) glyph = (UIImageView *)v;
+    __block UIImageView *glyph = (UIImageView *)SGFirstView(button, ^BOOL(UIView *v) {
+        return [v isKindOfClass:UIImageView.class] && !v.hidden && ((UIImageView *)v).image;
     });
     return glyph;
 }

@@ -194,8 +194,9 @@ static void watchRow(UIView *row, UIView *header, NSArray<UIView *> *(*place)(UI
 
 static NSString *textIn(UIView *label) {
     __block NSString *text = nil;
-    SGForEachView(label, ^(UIView *view) {
-        if (!text && [view isKindOfClass:UILabel.class] && ((UILabel *)view).text.length) text = ((UILabel *)view).text;
+    SGFirstView(label, ^BOOL(UIView *view) {
+        if ([view isKindOfClass:UILabel.class] && ((UILabel *)view).text.length) text = ((UILabel *)view).text;
+        return text != nil;
     });
     return text;
 }
@@ -250,9 +251,8 @@ static NSArray<UIView *> *placeRoot(UIView *header) {
     NSMutableArray<UIView *> *trailing = controlsIn(header, @[
         @"YourLibraryHeader.recents", @"YourLibraryHeader.search", @"YourLibraryHeader.plus",
     ], keys, SGBelowiOS26());
-    __block UIView *face = nil;
-    SGForEachView(header, ^(UIView *view) {
-        if (!face && isFace(view) && view.bounds.size.width > 1) face = view;
+    UIView *face = SGFirstView(header, ^BOOL(UIView *view) {
+        return isFace(view) && view.bounds.size.width > 1;
     });
     if (face) [trailing addObject:face];
     if (!trailing.count) return trailing;

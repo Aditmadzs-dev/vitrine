@@ -89,7 +89,7 @@ static BOOL inStrip(UIView *view, UIView *root) {
 
 static UIView *stripIn(UIView *root) {
     __block UIView *strip = nil;
-    SGForEachView(root, ^(UIView *v) { if (!strip && isStrip(v)) strip = v; });
+    SGFirstView(root, ^BOOL(UIView *v) { if (isStrip(v)) strip = v; return strip != nil; });
     return strip;
 }
 
@@ -386,9 +386,8 @@ static BOOL inSight(UIView *view, UIView *unit) {
 static void placeText(UIView *page) {
     // The cell lays itself out before its content view places Spotify's text, so the text is placed first.
     [page layoutIfNeeded];
-    __block UIView *unit = nil;
-    SGForEachView(page, ^(UIView *v) {
-        if (!unit && [v.accessibilityIdentifier isEqualToString:kUnitId]) unit = v;
+    UIView *unit = SGFirstView(page, ^BOOL(UIView *v) {
+        return [v.accessibilityIdentifier isEqualToString:kUnitId];
     });
     // Spotify lays a page out two ways. With a device line under it, the unit's first marquee is "title • artists"
     // and a later one, hidden, holds the artists alone. Without one, the first is the title and the next one in

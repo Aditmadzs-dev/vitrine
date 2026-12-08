@@ -12,12 +12,10 @@ static void dressInvite(UIView *host) {
     if (!host) return;
     // The cell and the generic ElementView have different immediate children.
     // Search only their small subtree for the named 72pt Invite Friends item.
-    __block UIView *button = nil;
-    SGForEachView(host, ^(UIView *v) {
-        if (!button && [v.accessibilityLabel isEqualToString:@"Invite Friends"] &&
-            [v isMemberOfClass:UIView.class] && v.bounds.size.width >= 70 &&
-            v.bounds.size.width <= 74 && v.bounds.size.height >= 75 &&
-            v.bounds.size.height <= 83) button = v;
+    UIView *button = SGFirstView(host, ^BOOL(UIView *v) {
+        return [v.accessibilityLabel isEqualToString:@"Invite Friends"] && [v isMemberOfClass:UIView.class] &&
+               v.bounds.size.width >= 70 && v.bounds.size.width <= 74 && v.bounds.size.height >= 75 &&
+               v.bounds.size.height <= 83;
     });
     UIView *disc = nil;
     for (UIView *v in button.subviews) {

@@ -162,8 +162,9 @@ static UIView *iconView(NSDictionary *entry) {
 // rebuilt, and it is the name the Navbar page lists them under.
 static NSString *stockID(UIView *item) {
     __block NSString *text = nil;
-    SGForEachView(item, ^(UIView *v) {
-        if (!text && [v isKindOfClass:UILabel.class] && ((UILabel *)v).text.length) text = ((UILabel *)v).text;
+    SGFirstView(item, ^BOOL(UIView *v) {
+        if ([v isKindOfClass:UILabel.class] && ((UILabel *)v).text.length) text = ((UILabel *)v).text;
+        return text != nil;
     });
     return text ?: NSStringFromClass(item.class);
 }

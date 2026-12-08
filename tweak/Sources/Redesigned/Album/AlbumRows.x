@@ -267,9 +267,8 @@ static void restoreNumber(UIView *row) {
 // (RetrievalRowElementUI.TitleView in the tree of their album page): the title's is found by its class, and kept on
 // the row, where titleViewOf reads it first.
 static UIView *titleViewByClass(UIView *row) {
-    __block UIView *found = nil;
-    SGForEachView(row, ^(UIView *v) {
-        if (!found && [NSStringFromClass(v.class) hasSuffix:@"RetrievalRowElementUI9TitleView"]) found = v;
+    UIView *found = SGFirstView(row, ^BOOL(UIView *v) {
+        return [NSStringFromClass(v.class) hasSuffix:@"RetrievalRowElementUI9TitleView"];
     });
     objc_setAssociatedObject(row, &kTitleViewKey, found, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return found;

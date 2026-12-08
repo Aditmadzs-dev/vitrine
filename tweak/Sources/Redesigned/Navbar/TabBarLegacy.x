@@ -718,9 +718,9 @@ static UIView *trailingSource(NSArray<UIView *> *items) {
 static BOOL isCreateSource(UIView *source) {
     if (!source) return NO;
     __block BOOL found = NO;
-    SGForEachView(source, ^(UIView *v) {
-        if (found) return;
+    SGFirstView(source, ^BOOL(UIView *v) {
         found = [NSStringFromClass(v.class) containsString:@"CreateMenuTabBarItemView"] || [v.accessibilityIdentifier isEqualToString:@"TabBar.Item.Create"];
+        return found;
     });
     return found;
 }

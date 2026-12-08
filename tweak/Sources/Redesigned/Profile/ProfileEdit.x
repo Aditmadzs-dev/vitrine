@@ -29,9 +29,8 @@ static char kButtonGlassKey, kTitleGlassKey;
 static __weak UINavigationController *sg_profileNavigation;
 
 static UILabel *labelIn(UIView *root) {
-    __block UILabel *found = nil;
-    SGForEachView(root, ^(UIView *v) {
-        if (!found && [v isKindOfClass:UILabel.class] && ((UILabel *)v).text.length) found = (UILabel *)v;
+    UILabel *found = (UILabel *)SGFirstView(root, ^BOOL(UIView *v) {
+        return [v isKindOfClass:UILabel.class] && ((UILabel *)v).text.length;
     });
     return found;
 }

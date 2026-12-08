@@ -39,18 +39,17 @@ BOOL SGIsRow(UIView *view) {
     return [view isKindOfClass:UIStackView.class] && view.bounds.size.width > 200 && ((UIStackView *)view).arrangedSubviews.count >= 2;
 }
 
-// Depth first, as SGForEachView walks, stopping at the first view `match` accepts.
-static UIView *firstMatch(UIView *view, BOOL (^match)(UIView *view)) {
+UIView *SGFirstView(UIView *view, BOOL (^match)(UIView *view)) {
     if (match(view)) return view;
     for (UIView *sub in view.subviews) {
-        UIView *found = firstMatch(sub, match);
+        UIView *found = SGFirstView(sub, match);
         if (found) return found;
     }
     return nil;
 }
 
 UIStackView *SGRowIn(UIView *host) {
-    return (UIStackView *)firstMatch(host, ^BOOL(UIView *v) { return SGIsRow(v); });
+    return (UIStackView *)SGFirstView(host, ^BOOL(UIView *v) { return SGIsRow(v); });
 }
 
 BOOL SGClassNamed(Class cls, NSString *marker) {
@@ -67,11 +66,7 @@ BOOL SGClassNamed(Class cls, NSString *marker) {
 }
 
 BOOL SGHasClass(UIView *root, NSString *marker) {
-    __block BOOL found = NO;
-    SGForEachView(root, ^(UIView *v) {
-        if (!found && SGClassNamed(v.class, marker)) found = YES;
-    });
-    return found;
+    return SGFirstView(root, ^BOOL(UIView *v) { return SGClassNamed(v.class, marker); }) != nil;
 }
 
 @interface SGWeakBox : NSObject
@@ -101,12 +96,12 @@ UIView *SGFindRemembered(UIView *root, const void *key, BOOL (^match)(UIView *vi
     if (!root) return nil;
     UIView *found = remembered(root, key, match);
     if (found) return found;
-    found = firstMatch(root, match);
+    found = SGFirstView(root, match);
     if (found) remember(root, key, found);
     return found;
 }
 
-// Depth first like firstMatch, testing every key still wanted at each view, so each takes the first view it
+// Depth first like SGFirstView, testing every key still wanted at each view, so each takes the first view it
 // accepts; done once every key has one.
 static void matchAll(UIView *view, NSUInteger count, BOOL (^match)(NSUInteger i, UIView *view), UIView *__strong out[], NSUInteger *left) {
     for (NSUInteger i = 0; i < count; i++) {

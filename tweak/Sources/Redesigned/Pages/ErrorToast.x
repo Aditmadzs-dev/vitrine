@@ -22,9 +22,8 @@ static const CGFloat kRadius = 24;
 
 // The Reload button: Spotify's Primary button, found by its identifier. Only found, to keep its word as it is.
 static UIView *reloadIn(UIView *toast) {
-    __block UIView *found = nil;
-    SGForEachView(toast, ^(UIView *view) {
-        if (!found && [view.accessibilityIdentifier isEqualToString:@"Encore.Button.Primary"]) found = view;
+    UIView *found = SGFirstView(toast, ^BOOL(UIView *view) {
+        return [view.accessibilityIdentifier isEqualToString:@"Encore.Button.Primary"];
     });
     return found;
 }

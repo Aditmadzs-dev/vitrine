@@ -14,11 +14,10 @@ static char kBoxGlassKey, kBlendHolderSettleKey;
 // Spotify uses a different element for Blend's identical Add songs row. Limit the extra
 // path to its explicit identifier so other Blend cells are never touched.
 static BOOL isBlendAddCell(UIView *cell) {
-    __block BOOL found = NO;
-    SGForEachView(cell, ^(UIView *view) {
-        if ([view.accessibilityIdentifier isEqualToString:@"Components.UI.AddMediaRow"] &&
-            [view.accessibilityLabel isEqualToString:@"Add songs"]) found = YES;
-    });
+    BOOL found = SGFirstView(cell, ^BOOL(UIView *view) {
+        return [view.accessibilityIdentifier isEqualToString:@"Components.UI.AddMediaRow"] &&
+               [view.accessibilityLabel isEqualToString:@"Add songs"];
+    }) != nil;
     return found;
 }
 

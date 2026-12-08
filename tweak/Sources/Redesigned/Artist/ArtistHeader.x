@@ -178,9 +178,10 @@ static void showLogo(SGRHeaderInfo *info, NSString *name, UIView *header) {
 
 static NSString *firstText(UIView *root) {
     __block NSString *found = nil;
-    SGForEachView(root, ^(UIView *v) {
-        if (found || ![v isKindOfClass:UILabel.class]) return;
+    SGFirstView(root, ^BOOL(UIView *v) {
+        if (![v isKindOfClass:UILabel.class]) return NO;
         found = trimmed(((UILabel *)v).text);
+        return found != nil;
     });
     return found;
 }

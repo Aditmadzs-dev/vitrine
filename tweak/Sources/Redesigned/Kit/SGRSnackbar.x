@@ -100,9 +100,8 @@ static void contentParts(UIView *content, UIView **label, UIView **action) {
 }
 
 static UILabel *innerLabel(UIView *label) {
-    __block UILabel *found = nil;
-    SGForEachView(label, ^(UIView *view) {
-        if (!found && [view isKindOfClass:UILabel.class]) found = (UILabel *)view;
+    UILabel *found = (UILabel *)SGFirstView(label, ^BOOL(UIView *view) {
+        return [view isKindOfClass:UILabel.class];
     });
     return found;
 }

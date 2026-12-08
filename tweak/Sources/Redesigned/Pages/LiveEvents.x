@@ -80,9 +80,8 @@ static void glassTitle(UIView *page) {
     static Class barClass;
     if (!barClass) barClass = NSClassFromString(@"_TtC28EncoreConsumerMobile_BaseKit19HeaderNavigationBar");
     if (!barClass) return;
-    __block UIView *bar = nil;
-    SGForEachView(page, ^(UIView *v) {
-        if (!bar && [v isKindOfClass:barClass]) bar = v;
+    UIView *bar = SGFirstView(page, ^BOOL(UIView *v) {
+        return [v isKindOfClass:barClass];
     });
     for (UIView *sub in bar.subviews) {
         if (![NSStringFromClass(sub.class) hasSuffix:@"EncoreLabel"]) continue;

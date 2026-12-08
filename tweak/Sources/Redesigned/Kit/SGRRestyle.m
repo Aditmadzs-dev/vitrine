@@ -507,9 +507,8 @@ void SGRClearCellPaint(UIView *cell) {
 // recognizer instead -- which is every one of Spotify's own Swift controls.
 void SGRActivate(UIView *source) {
     if (!source) return;
-    __block UIControl *control = nil;
-    SGForEachView(source, ^(UIView *v) {
-        if (!control && [v isKindOfClass:UIControl.class]) control = (UIControl *)v;
+    UIControl *control = (UIControl *)SGFirstView(source, ^BOOL(UIView *v) {
+        return [v isKindOfClass:UIControl.class];
     });
     if (control && SGRFire(control)) return;
     id target = control ?: source;

@@ -94,9 +94,8 @@ static void conceal(UIView *view) {
 }
 
 static UIView *firstOfClass(UIView *root, Class wanted) {
-    __block UIView *found = nil;
-    SGForEachView(root, ^(UIView *v) {
-        if (!found && [v isKindOfClass:wanted]) found = v;
+    UIView *found = SGFirstView(root, ^BOOL(UIView *v) {
+        return [v isKindOfClass:wanted];
     });
     return found;
 }
@@ -294,10 +293,11 @@ static NSString *plainText(NSString *html) {
 
 static NSString *firstText(UIView *root, UIView *skip) {
     __block NSString *found = nil;
-    SGForEachView(root, ^(UIView *v) {
-        if (found || ![v isKindOfClass:UILabel.class] || (skip && [v isDescendantOfView:skip])) return;
+    SGFirstView(root, ^BOOL(UIView *v) {
+        if (![v isKindOfClass:UILabel.class] || (skip && [v isDescendantOfView:skip])) return NO;
         NSString *text = [((UILabel *)v).text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         if (text.length > 1) found = text;
+        return found != nil;
     });
     return found;
 }
@@ -307,9 +307,8 @@ static NSString *firstText(UIView *root, UIView *skip) {
 // shared playlist's reads "Darkk" as well, with the others in the facepile. Looked for no further up than the
 // facepile's own row, where the title would be the next label found.
 static NSString *creatorIn(UIView *block) {
-    __block UIView *facepile = nil;
-    SGForEachView(block, ^(UIView *v) {
-        if (!facepile && SGClassNamed(v.class, @"FacepileView")) facepile = v;
+    UIView *facepile = SGFirstView(block, ^BOOL(UIView *v) {
+        return SGClassNamed(v.class, @"FacepileView");
     });
     UIView *row = facepile.superview;
     for (NSUInteger level = 0; row && row != block && level < 3; level++, row = row.superview) {

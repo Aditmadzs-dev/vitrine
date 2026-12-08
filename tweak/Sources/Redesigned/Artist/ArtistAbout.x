@@ -100,9 +100,8 @@ void SGRArtistDressAbout(UIView *cell) {
     UIView *card = objc_getAssociatedObject(cell, &kAboutCardKey);
     if (!card || ![card isDescendantOfView:cell]) {
         card = nil;
-        __block UIView *found = nil;
-        SGForEachView(cell, ^(UIView *v) {
-            if (!found && [NSStringFromClass(v.class) hasSuffix:@"CreatorBiographyCardLayout"]) found = v;
+        UIView *found = SGFirstView(cell, ^BOOL(UIView *v) {
+            return [NSStringFromClass(v.class) hasSuffix:@"CreatorBiographyCardLayout"];
         });
         card = found;
         objc_setAssociatedObject(cell, &kAboutCardKey, card, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
