@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.0-beta.22](https://github.com/My-Name-Is-Jeff/vitrine/compare/v1.0.0-beta.21...v1.0.0-beta.22) (2026-12-08)
+
+
+### Features
+
+* offline lyrics for Pixie downloads ([#337](https://github.com/My-Name-Is-Jeff/vitrine/issues/337)) ([9ac1fc9](https://github.com/My-Name-Is-Jeff/vitrine/commit/9ac1fc90063e5f3488b9151aea4768d40c140360))
+* the GitHub Actions build can include Pixie ([#342](https://github.com/My-Name-Is-Jeff/vitrine/issues/342)) ([4d77123](https://github.com/My-Name-Is-Jeff/vitrine/commit/4d771237bf3ad3709654b65f381aace41ef85e82)), closes [#340](https://github.com/My-Name-Is-Jeff/vitrine/issues/340)
+
+
+### Performance
+
+* view searches, class-name tests and hot hooks do only the work that can change their answer ([#341](https://github.com/My-Name-Is-Jeff/vitrine/issues/341)) ([cfdab12](https://github.com/My-Name-Is-Jeff/vitrine/commit/cfdab12ac392c9551f7036619adbba9822936f8f))
+
 ## [1.0.0-beta.21](https://github.com/My-Name-Is-Jeff/vitrine/compare/v1.0.0-beta.20...v1.0.0-beta.21) (2026-12-08)
 
 
