@@ -946,13 +946,13 @@ static void applyPage(UIView *page) {
     UIView *bar = (UIView *)self;
     if (!SGRAlbumPageOf(bar)) return;
     for (UIView *sub in bar.subviews) {
-        if ([NSStringFromClass(sub.class) containsString:@"GradientView"]) maskOut(sub);
+        if (SGClassNamed(sub.class, @"GradientView")) maskOut(sub);
     }
 }
 
 - (void)didAddSubview:(UIView *)subview {
     %orig;
-    if (SGRAlbumPageOf((UIView *)self) && [NSStringFromClass(subview.class) containsString:@"GradientView"]) maskOut(subview);
+    if (SGRAlbumPageOf((UIView *)self) && SGClassNamed(subview.class, @"GradientView")) maskOut(subview);
 }
 %end
 
@@ -964,13 +964,13 @@ static void applyPage(UIView *page) {
     UIView *header = (UIView *)self;
     if (!SGRAlbumPageOf(header)) return;
     for (UIView *sub in header.subviews) {
-        if ([NSStringFromClass(sub.class) containsString:@"GradientView"]) maskOut(sub);
+        if (SGClassNamed(sub.class, @"GradientView")) maskOut(sub);
     }
 }
 
 - (void)didAddSubview:(UIView *)subview {
     %orig;
-    if (SGRAlbumPageOf((UIView *)self) && [NSStringFromClass(subview.class) containsString:@"GradientView"]) maskOut(subview);
+    if (SGRAlbumPageOf((UIView *)self) && SGClassNamed(subview.class, @"GradientView")) maskOut(subview);
 }
 %end
 

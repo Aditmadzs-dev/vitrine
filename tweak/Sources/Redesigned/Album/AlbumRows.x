@@ -456,7 +456,7 @@ static BOOL isTrackContent(UIView *content) {
     if (!cls) return NO;
     NSNumber *answer = answers[(id<NSCopying>)cls];
     if (!answer) {
-        answer = @([NSStringFromClass(cls) containsString:@"RetrievalListStructuredData"]);
+        answer = @(SGClassNamed(cls, @"RetrievalListStructuredData"));
         answers[(id<NSCopying>)cls] = answer;
     }
     return answer.boolValue;

@@ -58,7 +58,7 @@ static BOOL isBrowseCell(UIView *content) {
     Class cls = object_getClass(content);
     NSNumber *answer = answers[(id<NSCopying>)cls];
     if (!answer) {
-        answer = @([NSStringFromClass(cls) containsString:@"Browse_BrowsePageImpl15BrowseStructure"]);
+        answer = @(SGClassNamed(cls, @"Browse_BrowsePageImpl15BrowseStructure"));
         answers[(id<NSCopying>)cls] = answer;
     }
     return answer.boolValue;

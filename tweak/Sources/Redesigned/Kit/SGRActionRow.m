@@ -538,7 +538,7 @@ static const CGFloat kSheetBarHeight = 56;   // the Find page's SPNavigationBar
 // Whether the page is presented in one of Navigation's sheets (NavigationUI_SheetImpl).
 static BOOL inSheet(UIView *page) {
     for (UIResponder *r = page; r; r = r.nextResponder) {
-        if ([NSStringFromClass(r.class) containsString:@"NavigationUI_SheetImpl"]) return YES;
+        if (SGClassNamed(r.class, @"NavigationUI_SheetImpl")) return YES;
     }
     return NO;
 }

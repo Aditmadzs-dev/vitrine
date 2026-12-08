@@ -67,7 +67,7 @@ static void dressClearButtons(UIView *table) {
         __block UIView *cross = nil;
         SGFirstView(cell, ^BOOL(UIView *v) {
             if (![v.accessibilityLabel isEqualToString:@"Clear"]) return NO;
-            if (![NSStringFromClass(v.class) containsString:@"Tertiary"]) return NO;
+            if (!SGClassNamed(v.class, @"Tertiary")) return NO;
             if (v.bounds.size.width < 1 || v.bounds.size.width > 48) return NO;
             cross = v;
             return cross != nil;
@@ -80,7 +80,7 @@ static void dressClearButtons(UIView *table) {
 
 static UIView *backIn(UIView *header) {
     UIView *back = SGFirstView(header, ^BOOL(UIView *v) {
-        return [v.accessibilityLabel isEqualToString:@"Back"] && [NSStringFromClass(v.class) containsString:@"Button"];
+        return [v.accessibilityLabel isEqualToString:@"Back"] && SGClassNamed(v.class, @"Button");
     });
     return back;
 }
@@ -89,7 +89,7 @@ static UIView *backIn(UIView *header) {
 static UIView *titleIn(UIView *header) {
     __block UIView *title = nil;
     SGFirstView(header, ^BOOL(UIView *v) {
-        if (![NSStringFromClass(v.class) containsString:@"EncoreLabel"]) return NO;
+        if (!SGClassNamed(v.class, @"EncoreLabel")) return NO;
         if (v.bounds.size.width > 100 && v.bounds.size.height >= 30) title = v;
         return title != nil;
     });

@@ -34,7 +34,7 @@ static void glassActionChip(UIView *button) {
 
 static BOOL isChipsCell(UIView *cell) {
     for (UIView *sub in cell.subviews) {
-        if ([NSStringFromClass(sub.class) containsString:@"CSNestedChipsElement"]) return YES;
+        if (SGClassNamed(sub.class, @"CSNestedChipsElement")) return YES;
     }
     return NO;
 }

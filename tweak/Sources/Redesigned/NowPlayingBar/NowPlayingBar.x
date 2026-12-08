@@ -109,7 +109,7 @@ static void stripBar(UIView *view) {
     if (SGRIsStripAvatar(view)) return;
     if ([view isKindOfClass:UIVisualEffectView.class]) return;
     if (!SGKeepsColor(view)) view.layer.backgroundColor = NULL;
-    if ([view.layer isKindOfClass:CAGradientLayer.class] || [NSStringFromClass(view.class) containsString:@"GradientView"]) view.hidden = YES;
+    if ([view.layer isKindOfClass:CAGradientLayer.class] || SGClassNamed(view.class, @"GradientView")) view.hidden = YES;
     for (CALayer *layer in view.layer.sublayers) {
         if ([layer isKindOfClass:CAGradientLayer.class]) layer.hidden = YES;
     }

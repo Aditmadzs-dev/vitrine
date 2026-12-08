@@ -40,7 +40,7 @@ static BOOL isFooterContent(UIView *content) {
     if (!cls) return NO;
     NSNumber *answer = answers[(id<NSCopying>)cls];
     if (!answer) {
-        answer = @([NSStringFromClass(cls) containsString:@"Album_PageImpl20FooterStructuredData"]);
+        answer = @(SGClassNamed(cls, @"Album_PageImpl20FooterStructuredData"));
         answers[(id<NSCopying>)cls] = answer;
     }
     return answer.boolValue;
@@ -131,7 +131,7 @@ static NSInteger headingIn(UIView *content) {
     NSMutableArray<NSString *> *titles = [NSMutableArray array];
     SGForEachView(content, ^(UIView *v) {
         if ([v.accessibilityIdentifier containsString:@"SectionHeadingHome"] ||
-            [NSStringFromClass(v.class) containsString:@"SectionHeadingHome"]) heading = YES;
+            SGClassNamed(v.class, @"SectionHeadingHome")) heading = YES;
         NSString *title = [v isKindOfClass:UILabel.class] ? ((UILabel *)v).text : v.accessibilityLabel;
         if (title.length) [titles addObject:title];
     });

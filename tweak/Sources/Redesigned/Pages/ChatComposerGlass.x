@@ -46,7 +46,7 @@ static void glassComposer(UIViewController *page) {
     SGRDarkenGlass(pane, &kComposeDim, kChatComposerRadius, SGRBarDim);
     UIView *element = field;
     for (UIView *v = field.superview; v && v != root; v = v.superview) {
-        if ([NSStringFromClass(v.class) containsString:@"ChatMessageComposeElementProps"]) {
+        if (SGClassNamed(v.class, @"ChatMessageComposeElementProps")) {
             element = v;
             break;
         }

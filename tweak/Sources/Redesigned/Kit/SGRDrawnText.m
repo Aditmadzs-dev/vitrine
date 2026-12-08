@@ -71,7 +71,7 @@ static BOOL isOpaqueWhite(CGColorRef color) {
 
 void SGRClearHostedFill(UIView *root) {
     SGForEachView(root, ^(UIView *view) {
-        if (![NSStringFromClass(view.class) containsString:@"SwiftUI"]) return;
+        if (!SGClassNamed(view.class, @"SwiftUI")) return;
         if (isOpaqueWhite(view.layer.backgroundColor)) view.layer.backgroundColor = NULL;
     });
 }

@@ -93,7 +93,7 @@ static UIView *extraOf(UIView *content) {
 }
 
 static BOOL isShare(UIView *control) {
-    __block BOOL share = [NSStringFromClass(control.class) containsString:@"ShareButton"];
+    __block BOOL share = SGClassNamed(control.class, @"ShareButton");
     SGForEachView(control, ^(UIView *v) {
         if ([v.accessibilityIdentifier hasSuffix:@"ShareButton"]) share = YES;
     });

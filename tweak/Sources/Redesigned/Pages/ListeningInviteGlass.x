@@ -48,8 +48,8 @@ static void dressInvite(UIView *host) {
     // The empty avatar's background covers the glass. The plus glyph is a
     // sibling of the avatar, so concealing the empty plate keeps the glyph.
     for (UIView *sub in disc.subviews) {
-        if ([NSStringFromClass(sub.class) containsString:@"Encore_FaceKit"] &&
-            [NSStringFromClass(sub.class) containsString:@"AvatarView"])
+        if (SGClassNamed(sub.class, @"Encore_FaceKit") &&
+            SGClassNamed(sub.class, @"AvatarView"))
             SGRConceal(sub);
     }
     // Spotify's 16pt Encore icon embeds its glyph in a 16pt drawing and

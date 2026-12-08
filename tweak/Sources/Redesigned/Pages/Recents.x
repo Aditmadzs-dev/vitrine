@@ -33,7 +33,7 @@ static UIView *chipsBesides(UIView *list) {
     // Find the FilterChipsElement beside the list. The plain 143pt header
     // placeholder can precede it.
     for (UIView *sub in list.superview.subviews) {
-        if (sub != list && [NSStringFromClass(sub.class) containsString:@"FilterChipsElement"])
+        if (sub != list && SGClassNamed(sub.class, @"FilterChipsElement"))
             return sub;
     }
     return nil;

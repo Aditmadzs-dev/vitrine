@@ -74,7 +74,7 @@ static void vanish(UIView *view) {
 
 static UIView *childNamed(UIView *host, NSString *marker) {
     for (UIView *sub in host.subviews) {
-        if ([NSStringFromClass(sub.class) containsString:marker]) return sub;
+        if (SGClassNamed(sub.class, marker)) return sub;
     }
     return nil;
 }
@@ -398,7 +398,7 @@ static BOOL inLibraryChips(UIView *view) {
     for (UIView *v = view; v; v = v.superview) {
         if ([NSStringFromClass(v.class) hasSuffix:@"YourLibraryHeaderContentFiltersView"]) return YES;
         if ([v.accessibilityIdentifier isEqualToString:SGRSearchFiltersIdentifier]) return YES;
-        if ([NSStringFromClass(v.class) containsString:@"AssistedCurationFiltersElement"]) return YES;
+        if (SGClassNamed(v.class, @"AssistedCurationFiltersElement")) return YES;
     }
     return NO;
 }

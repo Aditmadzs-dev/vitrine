@@ -172,7 +172,7 @@ static NSString *stockID(UIView *item) {
 static void measureItem(UIView *item) {
     __block UIView *icon = nil, *label = nil;
     SGForEachView(item, ^(UIView *v) {
-        if (!icon && [NSStringFromClass(v.class) containsString:@"IconView"] && v.bounds.size.width > 1) icon = v;
+        if (!icon && SGClassNamed(v.class, @"IconView") && v.bounds.size.width > 1) icon = v;
         if (!label && [v isKindOfClass:UILabel.class] && ((UILabel *)v).text.length) label = v;
     });
     if (icon) sg_iconBox = SGFrameIn(icon, item);

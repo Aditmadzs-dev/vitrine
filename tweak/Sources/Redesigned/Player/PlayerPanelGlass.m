@@ -24,7 +24,7 @@ static char kPanelSettleKey;
 static BOOL isBlur(UIView *view) {
     if ([view isKindOfClass:UIVisualEffectView.class]) return YES;
     // A bare backdrop, one that is not the inside of a blur.
-    return ![view.superview isKindOfClass:UIVisualEffectView.class] && [NSStringFromClass(view.class) containsString:@"Backdrop"];
+    return ![view.superview isKindOfClass:UIVisualEffectView.class] && SGClassNamed(view.class, @"Backdrop");
 }
 
 // The popover's own blurs: those in the subtrees beside the branch that holds `content`, from its parent up. The mod's

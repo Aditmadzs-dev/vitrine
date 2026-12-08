@@ -104,7 +104,7 @@ static void clearFadePlates(UIView *host) {
 }
 
 static BOOL isFooter(UIView *view) {
-    return [NSStringFromClass(view.class) containsString:@"ChatFooter"];
+    return SGClassNamed(view.class, @"ChatFooter");
 }
 
 #pragma mark - the last response

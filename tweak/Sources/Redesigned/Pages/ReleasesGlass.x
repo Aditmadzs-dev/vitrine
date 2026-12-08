@@ -13,8 +13,8 @@ static BOOL inReleasesFilters(UIView *view) {
     BOOL inChips = NO;
     for (UIView *v = view; v; v = v.superview) {
         if ([v.accessibilityIdentifier isEqualToString:@"Components.UI.FilterChips"]) inChips = YES;
-        if (inChips && [NSStringFromClass(v.class) containsString:@"Creator_ReleasesPageImpl"] &&
-            [NSStringFromClass(v.class) containsString:@"FiltersElement"]) return YES;
+        if (inChips && SGClassNamed(v.class, @"Creator_ReleasesPageImpl") &&
+            SGClassNamed(v.class, @"FiltersElement")) return YES;
     }
     return NO;
 }
@@ -93,7 +93,7 @@ static void dressReleases(UIViewController *page) {
     // The black backing belongs to the parent Swift FiltersElement, not to
     // the chip collection itself. Remove that backing without altering rows.
     UIView *stripe = filters.superview;
-    if (stripe && [NSStringFromClass(stripe.class) containsString:@"FiltersElement"]) {
+    if (stripe && SGClassNamed(stripe.class, @"FiltersElement")) {
         stripe.backgroundColor = UIColor.clearColor;
         stripe.layer.backgroundColor = NULL;
         SGRHoldClear(stripe);

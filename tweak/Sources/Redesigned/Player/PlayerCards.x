@@ -27,7 +27,7 @@ static BOOL isPlayerCard(UIView *content) {
     Class cls = object_getClass(content);
     if (!cls || [no containsObject:cls]) return NO;
     if ([yes containsObject:cls]) return YES;
-    BOOL player = [NSStringFromClass(cls) containsString:@"NowPlaying_ScrollAPI"];
+    BOOL player = SGClassNamed(cls, @"NowPlaying_ScrollAPI");
     [(player ? yes : no) addObject:cls];
     return player;
 }

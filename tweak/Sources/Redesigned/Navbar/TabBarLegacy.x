@@ -719,7 +719,7 @@ static BOOL isCreateSource(UIView *source) {
     if (!source) return NO;
     __block BOOL found = NO;
     SGFirstView(source, ^BOOL(UIView *v) {
-        found = [NSStringFromClass(v.class) containsString:@"CreateMenuTabBarItemView"] || [v.accessibilityIdentifier isEqualToString:@"TabBar.Item.Create"];
+        found = SGClassNamed(v.class, @"CreateMenuTabBarItemView") || [v.accessibilityIdentifier isEqualToString:@"TabBar.Item.Create"];
         return found;
     });
     return found;

@@ -193,7 +193,7 @@ static void dressEntityBar(UIView *bar) {
             for (UIView *background in section.subviews) {
                 if (![background.accessibilityIdentifier isEqualToString:@"_backgroundViewContainer"]) continue;
                 SGForEachView(background, ^(UIView *v) {
-                    if ([NSStringFromClass(v.class) containsString:@"GradientView"]) hideEntityScrim(v);
+                    if (SGClassNamed(v.class, @"GradientView")) hideEntityScrim(v);
                 });
             }
         }

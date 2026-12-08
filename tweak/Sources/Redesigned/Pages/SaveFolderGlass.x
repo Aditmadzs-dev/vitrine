@@ -17,7 +17,7 @@ static void dressFolderRoot(UIView *root) {
     if (box) {
         SGRGlassFlatBox(box, &kPlusGlass, NO);
         SGRUnclipUpTo(box, ^BOOL(UIView *v) {
-            return [NSStringFromClass(v.class) containsString:@"ListRow"];
+            return SGClassNamed(v.class, @"ListRow");
         });
     }
     // The title and Back share a stack. Move both, not the scrollable rows,

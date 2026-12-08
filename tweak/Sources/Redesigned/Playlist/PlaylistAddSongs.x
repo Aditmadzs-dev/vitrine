@@ -23,7 +23,7 @@ static BOOL isBlendAddCell(UIView *cell) {
 
 static BOOL isPlaylistAddCell(UIView *cell) {
     for (UIView *sub in cell.subviews) {
-        if ([NSStringFromClass(sub.class) containsString:@"AddMoreSectionElement"]) return YES;
+        if (SGClassNamed(sub.class, @"AddMoreSectionElement")) return YES;
     }
     return NO;
 }

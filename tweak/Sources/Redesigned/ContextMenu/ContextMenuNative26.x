@@ -179,7 +179,7 @@ static NSArray<UIControl *> *modRowsIn(UIView *slot) {
 static NSArray<UIControl *> *listRowsIn(UIView *root) {
     NSMutableArray<UIControl *> *rows = [NSMutableArray array];
     SGForEachView(root, ^(UIView *view) {
-        if (![view isKindOfClass:UIControl.class] || ![NSStringFromClass(view.class) containsString:@"ListRow"] || !SGRContextMenuShowsIn(view, root)) return;
+        if (![view isKindOfClass:UIControl.class] || !SGClassNamed(view.class, @"ListRow") || !SGRContextMenuShowsIn(view, root)) return;
         for (UIView *outer in rows) if ([view isDescendantOfView:outer]) return;
         [rows addObject:(UIControl *)view];
     });

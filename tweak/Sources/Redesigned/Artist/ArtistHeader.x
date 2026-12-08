@@ -189,7 +189,7 @@ static NSString *firstText(UIView *root) {
 // The TemplateKit container the header sits in, which scrolls with the page.
 static UIView *containerOf(UIView *header) {
     for (UIView *v = header.superview; v; v = v.superview) {
-        if ([NSStringFromClass(v.class) containsString:@"HeaderContainer"]) return v;
+        if (SGClassNamed(v.class, @"HeaderContainer")) return v;
     }
     return nil;
 }
@@ -361,7 +361,7 @@ static void applyContent(UIView *header, UIView *container, SGRHeaderInfo *info,
 
 // Drawn by nothing, whatever Spotify does to it: an empty mask, which -setHidden: and alpha never touch.
 static void maskGradient(UIView *view) {
-    if ([NSStringFromClass(view.class) containsString:@"GradientView"] && !view.layer.mask) view.layer.mask = [CALayer layer];
+    if (SGClassNamed(view.class, @"GradientView") && !view.layer.mask) view.layer.mask = [CALayer layer];
 }
 
 // Spotify's navigation bar, the one part of the header kept: collapsed, it is where the name is. Its gradient
@@ -370,7 +370,7 @@ static void maskGradient(UIView *view) {
 static UIView *keepBar(UIView *header) {
     UIView *foreground = nil;
     for (UIView *sub in header.subviews) {
-        if ([NSStringFromClass(sub.class) containsString:@"HeaderForegroundView"]) foreground = sub;
+        if (SGClassNamed(sub.class, @"HeaderForegroundView")) foreground = sub;
     }
     // On every pass: Spotify adds the bar's gradient as the page scrolls, after the first pass has looked
     // (scrolled, the bar's GradientView had no mask).

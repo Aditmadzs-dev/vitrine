@@ -107,7 +107,7 @@ static void apply(UIView *bar) {
 
 
     for (UIView *sub in bar.subviews) {
-        if ([NSStringFromClass(sub.class) containsString:@"GradientView"]) maskAway(sub);
+        if (SGClassNamed(sub.class, @"GradientView")) maskAway(sub);
     }
     if (SGIsVisibleColor(bar.layer.backgroundColor)) bar.backgroundColor = UIColor.clearColor;
 
@@ -167,7 +167,7 @@ static void apply(UIView *bar) {
 // Spotify draws its colour back in from the scroll, with no layout pass of the bar's own.
 - (void)didAddSubview:(UIView *)subview {
     %orig;
-    if ([NSStringFromClass(subview.class) containsString:@"GradientView"]) apply((UIView *)self);
+    if (SGClassNamed(subview.class, @"GradientView")) apply((UIView *)self);
 }
 %end
 

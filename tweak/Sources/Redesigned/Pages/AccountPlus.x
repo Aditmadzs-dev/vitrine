@@ -72,7 +72,7 @@ static Class sDrawerCell;
 static BOOL inAccountFacepile(UIView *icon) {
     int depth = 0;
     for (UIView *v = icon.superview; v && depth < 8; v = v.superview, depth++) {
-        if ([NSStringFromClass(v.class) containsString:@"AccountSwitching"]) return YES;
+        if (SGClassNamed(v.class, @"AccountSwitching")) return YES;
     }
     return NO;
 }

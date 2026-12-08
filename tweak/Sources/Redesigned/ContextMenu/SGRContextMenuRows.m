@@ -84,7 +84,7 @@ BOOL SGRContextMenuChecked(UIView *row) {
     __block BOOL checked = NO;
     CGFloat half = row.bounds.size.width / 2;
     SGFirstView(row, ^BOOL(UIView *view) {
-        if (view == row || view.bounds.size.width < 8 || ![NSStringFromClass(view.class) containsString:@"IconView"]) return NO;
+        if (view == row || view.bounds.size.width < 8 || !SGClassNamed(view.class, @"IconView")) return NO;
         if (CGRectGetMinX([view convertRect:view.bounds toView:row]) > half && SGRContextMenuShowsIn(view, row)) checked = YES;
         return checked;
     });

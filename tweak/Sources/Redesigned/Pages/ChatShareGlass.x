@@ -98,7 +98,7 @@ static void glassAction(UIView *row, const void *key) {
             fabs(v.bounds.size.height - 48) > 2) return;
         __block BOOL icon = NO;
         SGForEachView(v, ^(UIView *child) {
-            if ([NSStringFromClass(child.class) containsString:@"SPTEncoreIconView"] ||
+            if (SGClassNamed(child.class, @"SPTEncoreIconView") ||
                 [child isKindOfClass:UIImageView.class]) icon = YES;
         });
         if (icon) box = v; // closest 48pt plate to the real glyph

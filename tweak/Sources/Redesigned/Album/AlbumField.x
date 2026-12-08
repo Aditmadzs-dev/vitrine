@@ -184,7 +184,7 @@ static void dressEpisodeNavChip(UIView *chip) {
     BOOL navigation = NO, episode = NO;
     for (UIView *v = chip.superview; v; v = v.superview) {
         if ([v.accessibilityIdentifier isEqualToString:@"Components.UI.NavigationChips"]) navigation = YES;
-        if ([NSStringFromClass(v.class) containsString:@"EpisodePage_ModernEpisodePageImpl"]) episode = YES;
+        if (SGClassNamed(v.class, @"EpisodePage_ModernEpisodePageImpl")) episode = YES;
         if ([v.accessibilityIdentifier isEqualToString:kPageIdentifier]) break;
     }
     if (!navigation || !episode || !SGRAlbumPageOf(chip)) return;

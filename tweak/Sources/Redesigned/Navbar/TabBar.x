@@ -705,7 +705,7 @@ typedef struct {
 // UIKit draws every tab twice, the second time in the accent under the selection's bubble only.
 static BOOL isLitCopy(UIView *view, UIView *host) {
     for (UIView *up = view.superview; up && up != host; up = up.superview) {
-        if ([NSStringFromClass(up.class) containsString:@"SelectedContent"]) return YES;
+        if (SGClassNamed(up.class, @"SelectedContent")) return YES;
     }
     return NO;
 }
