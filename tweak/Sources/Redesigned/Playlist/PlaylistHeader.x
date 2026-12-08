@@ -58,9 +58,9 @@ static char kHeroKey, kHeroHeightKey, kRestPlaneKey, kRowKey, kRowWatchedKey, kM
 UIView *SGRPlaylistPageOf(UIView *view) {
     for (UIResponder *r = view; r; r = r.nextResponder) {
         if (![r isKindOfClass:UIViewController.class]) continue;
-        NSString *name = NSStringFromClass(r.class);
         // The page of the songs liked by one artist is the cover-less case of the same header kit.
-        if ([name containsString:@"FTPViewController"] || [name hasSuffix:@"CollectionArtistViewController"]) return ((UIViewController *)r).viewIfLoaded;
+        if (SGClassNamed(r.class, @"FTPViewController") || SGClassEndsWith(r.class, @"CollectionArtistViewController"))
+            return ((UIViewController *)r).viewIfLoaded;
     }
     return nil;
 }
@@ -68,8 +68,8 @@ UIView *SGRPlaylistPageOf(UIView *view) {
 UIViewController *SGRPlaylistHeaderOf(UIView *view) {
     for (UIResponder *r = view; r; r = r.nextResponder) {
         if (![r isKindOfClass:UIViewController.class]) continue;
-        NSString *name = NSStringFromClass(r.class);
-        return [name containsString:@"FreeTierPlaylist"] || [name hasSuffix:@"CollectionArtistHeaderViewController"] ? (UIViewController *)r : nil;
+        return SGClassNamed(r.class, @"FreeTierPlaylist") || SGClassEndsWith(r.class, @"CollectionArtistHeaderViewController")
+                   ? (UIViewController *)r : nil;
     }
     return nil;
 }
@@ -325,7 +325,7 @@ static NSString *lengthIn(UIView *block) {
 
 // The header of the songs the user liked by one artist: the playlist page's kit with no playlist behind it.
 static BOOL isCollectionArtist(UIView *root) {
-    return [NSStringFromClass(SGRPlaylistHeaderOf(root).class) hasSuffix:@"CollectionArtistHeaderViewController"];
+    return SGClassEndsWith(SGRPlaylistHeaderOf(root).class, @"CollectionArtistHeaderViewController");
 }
 
 // The name on the songs liked by one artist: the page's big label. Not the first text of the block, which is the

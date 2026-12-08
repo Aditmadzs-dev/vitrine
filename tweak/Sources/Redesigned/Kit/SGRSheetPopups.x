@@ -585,7 +585,7 @@ static void rateChrome(UIViewController *controller) {
     if (!pane || pane.bounds.size.width < 300) return;
     SGRGlassSheetView(pane);
     SGForEachView(pane, ^(UIView *view) {
-        if (![NSStringFromClass(view.class) hasSuffix:@"GradientView"] || view.layer.hidden) return;
+        if (!SGClassEndsWith(view.class, @"GradientView") || view.layer.hidden) return;
         view.layer.hidden = YES;
         if (!view.layer.mask) view.layer.mask = [CALayer layer];
     });

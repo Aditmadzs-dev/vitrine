@@ -341,7 +341,7 @@ static BOOL inLibraryChips(UIView *view);
 // The cross at the leading end of the chips while a filter is picked (Clear filters, a ClearChipView): a round chip
 // of its own, a grey fill with the icon in it.
 static BOOL isClearChip(UIView *view) {
-    return [NSStringFromClass(view.class) hasSuffix:@"ClearChipView"];
+    return SGClassEndsWith(view.class, @"ClearChipView");
 }
 
 static void unclipChip(UIView *chip) {
@@ -396,7 +396,7 @@ static BOOL isChipView(UIView *view) {
 // that are glass: Home has chips of its own, with their own treatment.
 static BOOL inLibraryChips(UIView *view) {
     for (UIView *v = view; v; v = v.superview) {
-        if ([NSStringFromClass(v.class) hasSuffix:@"YourLibraryHeaderContentFiltersView"]) return YES;
+        if (SGClassEndsWith(v.class, @"YourLibraryHeaderContentFiltersView")) return YES;
         if ([v.accessibilityIdentifier isEqualToString:SGRSearchFiltersIdentifier]) return YES;
         if (SGClassNamed(v.class, @"AssistedCurationFiltersElement")) return YES;
     }
@@ -535,7 +535,7 @@ static void reconcileLibraryHeaderInset(UIScrollView *list, CGFloat reserve) {
 
 static void showListBehindHeader(UIView *page, UIView *header) {
     UIView *content = childNamed(page, @"YourLibraryContentView");
-    if (!content || ![NSStringFromClass(content.class) hasSuffix:@"YourLibraryContentView"]) return;
+    if (!content || !SGClassEndsWith(content.class, @"YourLibraryContentView")) return;
     UIView *candidate = SGRFindByIdentifier(content, SGRLibraryListIdentifier, &kListKey);
     if (![candidate isKindOfClass:UIScrollView.class]) return;
     UIScrollView *list = (UIScrollView *)candidate;
@@ -586,7 +586,7 @@ static void showListBehindHeader(UIView *page, UIView *header) {
 // the page's safe area, and leave Spotify's adjusted insets unchanged.
 static void showListUnderFloatingBar(UIView *page) {
     UIView *content = childNamed(page, @"YourLibraryContentView");
-    if (!content || ![NSStringFromClass(content.class) hasSuffix:@"YourLibraryContentView"]) return;
+    if (!content || !SGClassEndsWith(content.class, @"YourLibraryContentView")) return;
     UIScrollView *list = (UIScrollView *)SGRFindByIdentifier(content, SGRLibraryListIdentifier, &kListKey);
     if (![list isKindOfClass:UIScrollView.class]) return;
 

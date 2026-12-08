@@ -9,7 +9,7 @@ static char kInkKey;
 typedef NS_ENUM(NSInteger, SGRInk) { SGRInkUnknown, SGRInkDark, SGRInkOther };
 
 static BOOL isDrawingView(UIView *view) {
-    return [NSStringFromClass(view.class) hasSuffix:@"CGDrawingView"];
+    return SGClassEndsWith(view.class, @"CGDrawingView");
 }
 
 // The color of the ink a drawing view has drawn: the alpha-weighted average of its pixels, which a premultiplied

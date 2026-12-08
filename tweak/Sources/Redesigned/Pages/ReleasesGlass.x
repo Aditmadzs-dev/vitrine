@@ -103,7 +103,7 @@ static void dressReleases(UIViewController *page) {
     SGForEachView(filters, ^(UIView *v) {
         if ([NSStringFromClass(v.class) isEqualToString:@"EncoreConsumerMobile_BaseKit.FilterChipView"])
             glassReleaseChip(v);
-        else if ([NSStringFromClass(v.class) hasSuffix:@"ClearChipView"])
+        else if (SGClassEndsWith(v.class, @"ClearChipView"))
             glassReleaseClearChip(v);
     });
 }

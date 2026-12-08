@@ -84,7 +84,7 @@ static void glassTitle(UIView *page) {
         return [v isKindOfClass:barClass];
     });
     for (UIView *sub in bar.subviews) {
-        if (![NSStringFromClass(sub.class) hasSuffix:@"EncoreLabel"]) continue;
+        if (!SGClassEndsWith(sub.class, @"EncoreLabel")) continue;
         UILabel *text = nil;
         for (UIView *inner in sub.subviews) {
             if ([inner isKindOfClass:UILabel.class] && ((UILabel *)inner).text.length) text = (UILabel *)inner;

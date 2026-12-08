@@ -142,7 +142,7 @@ static NSString *fireControl(UIControl *control) {
     if ([control respondsToSelector:@selector(enumerateEventHandlers:)]) {
         [control enumerateEventHandlers:^(UIAction *action, id target, SEL selector, UIControlEvents handled, BOOL *stop) {
             // The mod's own watcher of the ⋯ (Shared/Player/SpeedPitchMenu.x) is not Spotify's action.
-            if (!action && [NSStringFromClass([target class]) hasSuffix:@"TapWatcher"]) return;
+            if (!action && SGClassEndsWith([target class], @"TapWatcher")) return;
             events |= handled;
         }];
     }

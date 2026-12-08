@@ -194,7 +194,7 @@ static void shareGlass(UIViewController *c) {
         // The real EncoreTextField is a private mangled Swift subclass, not
         // named "EncoreTextField" exactly. Clear its inset background too.
         SGForEachView(groupName, ^(UIView *sub) {
-            if ([NSStringFromClass(sub.class) hasSuffix:@"EncoreTextField"]) {
+            if (SGClassEndsWith(sub.class, @"EncoreTextField")) {
                 sub.backgroundColor = UIColor.clearColor;
                 sub.layer.backgroundColor = NULL;
                 SGRHoldClear(sub);

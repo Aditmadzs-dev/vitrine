@@ -70,7 +70,7 @@ static UIView *artHolderIn(UIView *row) {
     UIView *cached = box.view;
     if (cached && [cached isDescendantOfView:row]) return cached;
     UIView *found = SGFirstView(row, ^BOOL(UIView *v) {
-        return [NSStringFromClass(v.class) hasSuffix:@"ImageViewHolder"];
+        return SGClassEndsWith(v.class, @"ImageViewHolder");
     });
     if (found) {
         if (!box) {

@@ -53,7 +53,7 @@ static void dressAddCell(UIView *cell) {
     BOOL blend = isBlendAddCell(cell);
     if (!blend && (!isPlaylistAddCell(cell) || !SGRPlaylistHeaderOf(cell))) return;
     SGForEachView(cell, ^(UIView *view) {
-        if (![NSStringFromClass(view.class) hasSuffix:@"ImageViewHolder"]) return;
+        if (!SGClassEndsWith(view.class, @"ImageViewHolder")) return;
         dressBoxInHolder(view, cell);
     });
 }

@@ -52,17 +52,30 @@ UIStackView *SGRowIn(UIView *host) {
     return (UIStackView *)SGFirstView(host, ^BOOL(UIView *v) { return SGIsRow(v); });
 }
 
-BOOL SGClassNamed(Class cls, NSString *marker) {
+// One answer per class and marker, kept in `cache`. Markers are literals, so the outer level goes by the pointer and
+// never hashes the string.
+static BOOL classAnswer(NSMapTable<NSString *, NSMutableDictionary *> *__strong *cache, Class cls, NSString *marker, BOOL suffix) {
     if (!cls || !marker) return NO;
-    // Markers are literals, so the outer level goes by the pointer and never hashes the string.
-    static NSMapTable<NSString *, NSMutableDictionary *> *cache;
-    if (!cache) cache = [NSMapTable mapTableWithKeyOptions:NSPointerFunctionsOpaqueMemory | NSPointerFunctionsOpaquePersonality
-                                              valueOptions:NSPointerFunctionsStrongMemory];
-    NSMutableDictionary *answers = [cache objectForKey:marker];
-    if (!answers) [cache setObject:(answers = [NSMutableDictionary dictionary]) forKey:marker];
+    if (!*cache) *cache = [NSMapTable mapTableWithKeyOptions:NSPointerFunctionsOpaqueMemory | NSPointerFunctionsOpaquePersonality
+                                                valueOptions:NSPointerFunctionsStrongMemory];
+    NSMutableDictionary *answers = [*cache objectForKey:marker];
+    if (!answers) [*cache setObject:(answers = [NSMutableDictionary dictionary]) forKey:marker];
     NSNumber *answer = answers[(id<NSCopying>)cls];
-    if (!answer) answers[(id<NSCopying>)cls] = answer = @([NSStringFromClass(cls) containsString:marker]);
+    if (!answer) {
+        NSString *name = NSStringFromClass(cls);
+        answers[(id<NSCopying>)cls] = answer = @(suffix ? [name hasSuffix:marker] : [name containsString:marker]);
+    }
     return answer.boolValue;
+}
+
+BOOL SGClassNamed(Class cls, NSString *marker) {
+    static NSMapTable *cache;
+    return classAnswer(&cache, cls, marker, NO);
+}
+
+BOOL SGClassEndsWith(Class cls, NSString *suffix) {
+    static NSMapTable *cache;
+    return classAnswer(&cache, cls, suffix, YES);
 }
 
 BOOL SGHasClass(UIView *root, NSString *marker) {

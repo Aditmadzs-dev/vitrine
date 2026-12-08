@@ -268,7 +268,7 @@ static void restoreNumber(UIView *row) {
 // the row, where titleViewOf reads it first.
 static UIView *titleViewByClass(UIView *row) {
     UIView *found = SGFirstView(row, ^BOOL(UIView *v) {
-        return [NSStringFromClass(v.class) hasSuffix:@"RetrievalRowElementUI9TitleView"];
+        return SGClassEndsWith(v.class, @"RetrievalRowElementUI9TitleView");
     });
     objc_setAssociatedObject(row, &kTitleViewKey, found, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return found;

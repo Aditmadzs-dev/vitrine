@@ -48,13 +48,13 @@ static void dressButton(UIView *button) {
     SGRUnclipUpTo(button, ^BOOL(UIView *v) {
         // Stop BEFORE the outer card. Unclipping the BiographyCardLayout itself
         // lost its 16pt rounded corners after toggling Follow.
-        return [NSStringFromClass(v.superview.class) hasSuffix:@"CreatorBiographyCardLayout"];
+        return SGClassEndsWith(v.superview.class, @"CreatorBiographyCardLayout");
     });
 }
 
 static BOOL onArtistCard(UIView *button) {
     for (UIView *v = button.superview; v; v = v.superview) {
-        if ([NSStringFromClass(v.class) hasSuffix:@"CreatorBiographyCardLayout"]) return YES;
+        if (SGClassEndsWith(v.class, @"CreatorBiographyCardLayout")) return YES;
         if ([v isKindOfClass:UICollectionView.class]) break;
     }
     return NO;
@@ -84,7 +84,7 @@ static void dressAbout(UIView *card) {
     UIView *glass = SGRGlassPaneIn(info, &kInfoPaneKey, 22);
     if (glass) SGRDarkenGlass(glass, &kInfoDimKey, 22, 0.35);
     SGForEachView(info, ^(UIView *v) {
-        if ([NSStringFromClass(v.class) hasSuffix:@"Button9Secondary"] &&
+        if (SGClassEndsWith(v.class, @"Button9Secondary") &&
             [v.accessibilityIdentifier isEqualToString:@"Curation.FollowButtonElementKit.FollowButton"])
             dressButton(v);
     });
@@ -101,7 +101,7 @@ void SGRArtistDressAbout(UIView *cell) {
     if (!card || ![card isDescendantOfView:cell]) {
         card = nil;
         UIView *found = SGFirstView(cell, ^BOOL(UIView *v) {
-            return [NSStringFromClass(v.class) hasSuffix:@"CreatorBiographyCardLayout"];
+            return SGClassEndsWith(v.class, @"CreatorBiographyCardLayout");
         });
         card = found;
         objc_setAssociatedObject(cell, &kAboutCardKey, card, OBJC_ASSOCIATION_RETAIN_NONATOMIC);

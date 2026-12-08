@@ -122,7 +122,7 @@ static NSString *fireControl(UIControl *control) {
     __block UIControlEvents events = 0;
     if ([control respondsToSelector:@selector(enumerateEventHandlers:)]) {
         [control enumerateEventHandlers:^(UIAction *action, id target, SEL selector, UIControlEvents handled, BOOL *stop) {
-            if (!action && [NSStringFromClass([target class]) hasSuffix:@"TapWatcher"]) return;
+            if (!action && SGClassEndsWith([target class], @"TapWatcher")) return;
             events |= handled;
         }];
     }

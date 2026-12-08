@@ -69,7 +69,7 @@ static BOOL isPageScrim(UIView *view) {
 // in a button of its own, deeper down).
 static UIView *titleIn(UIView *bar, UILabel **text) {
     for (UIView *sub in bar.subviews) {
-        if (![NSStringFromClass(sub.class) hasSuffix:@"EncoreLabel"]) continue;
+        if (!SGClassEndsWith(sub.class, @"EncoreLabel")) continue;
         for (UIView *inner in sub.subviews) {
             if ([inner isKindOfClass:UILabel.class] && ((UILabel *)inner).text.length) {
                 if (text) *text = (UILabel *)inner;

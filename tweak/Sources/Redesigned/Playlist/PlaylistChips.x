@@ -27,7 +27,7 @@ static void glassActionChip(UIView *button) {
     for (UIView *part in button.subviews) {
         if (part == pane || !CGSizeEqualToSize(part.bounds.size, button.bounds.size)) continue;
         for (CALayer *layer in part.layer.sublayers)
-            if ([NSStringFromClass(layer.class) hasSuffix:@"BackgroundLayer"]) layer.hidden = YES;
+            if (SGClassEndsWith(layer.class, @"BackgroundLayer")) layer.hidden = YES;
     }
     SGRDarkenGlass(pane, &kActionDimKey, button.bounds.size.height / 2, SGRBarDim);
 }

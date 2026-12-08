@@ -19,6 +19,8 @@ UIStackView *SGRowIn(UIView *host);
 // Whether `cls`'s name contains `marker`, worked out once per class and marker. Main thread only. `marker`
 // must be a string literal: answers are kept by its address.
 BOOL SGClassNamed(Class cls, NSString *marker);
+// Whether `cls`'s name ends with `suffix`, kept as SGClassNamed keeps its answers, by the same rules.
+BOOL SGClassEndsWith(Class cls, NSString *suffix);
 // Whether any view under `root` has `marker` in its class name.
 BOOL SGHasClass(UIView *root, NSString *marker);
 // The first view under `root` (itself included) that `match` accepts, remembered weakly on `root` under

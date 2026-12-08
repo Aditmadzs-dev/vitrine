@@ -31,7 +31,7 @@ static UIView *reloadIn(UIView *toast) {
 // The cross: the Tertiary button at the top-left of the page the toast stands on, as on the cover art page.
 static void glassClose(UIView *page) {
     for (UIView *sub in page.subviews) {
-        if (![NSStringFromClass(sub.class) hasSuffix:@"Button8Tertiary"]) continue;
+        if (!SGClassEndsWith(sub.class, @"Button8Tertiary")) continue;
         if (CGRectGetMinY(sub.frame) > 120 || CGRectGetMinX(sub.frame) > 120 || sub.bounds.size.width > 80) continue;
         SGRGlassInside(sub, &kCloseGlassKey, SGRGlassCircleSize);
         if (sub.clipsToBounds) sub.clipsToBounds = NO;
