@@ -8,6 +8,7 @@
 // Offline lyrics are tested in offline_lyrics.m.
 void SAPRequestOfflineLyrics(NSString *uri, NSArray *tracks) {}
 void SAPRemoveOfflineLyrics(NSString *uri, NSArray *tracks) {}
+id SAPOfflineLyricsFollowCall(id service, id method, id payload, BOOL single, id callback) { return callback; }
 #include <assert.h>
 
 // Only the unavailable native boundary is replaced. The catalog, candidate

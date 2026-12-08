@@ -4,6 +4,7 @@
 #import "OfflineLyrics.h"
 #import "WireProto.h"
 
+NSString *const SAPOfflineService = @"spotify.offline_esperanto.proto.Offline";
 static NSString *const track = @"spotify:track:0123456789ABCDEFGHIJKL";
 static NSString *const album = @"spotify:album:0123456789ABCDEFGHIJKL";
 static NSUInteger albums, playlists, metadataCalls, metadataMode;
@@ -128,6 +129,24 @@ int main(void) {
         SAPRemoveOfflineLyrics(@"spotify:all", nil);
         runUntil(^BOOL { return removed == 3 && all == 1; });
         NSCAssert(removed == 3 && all == 1, @"Track, playlist, album and every-download removals were not delivered");
+
+        // The transport hook: an added download asks at once; a removal waits for Spotify's success reply.
+        NSData *payload = SAPProtoBytes(2, [track dataUsingEncoding:NSUTF8StringEncoding]);
+        NSUInteger before = received;
+        id unchanged = ^(NSData *data) {};
+        NSCAssert(SAPOfflineLyricsFollowCall(SAPOfflineService, @"AddDownload", payload, YES, unchanged) == unchanged,
+                  @"An add keeps the callback");
+        runUntil(^BOOL { return received == before + 1; });
+        NSCAssert(received == before + 1, @"AddDownload asks for the track's lyrics");
+        NSCAssert(SAPOfflineLyricsFollowCall(@"other", @"AddDownload", payload, YES, unchanged) == unchanged, @"Other services pass");
+        __block BOOL forwarded = NO;
+        void (^wrapped)(NSData *) = SAPOfflineLyricsFollowCall(SAPOfflineService, @"RemoveDownload", payload, YES, ^(NSData *data) { forwarded = YES; });
+        wrapped(SAPProtoInteger(1, 3));
+        [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.03]];
+        NSCAssert(forwarded && removed == 3, @"A failed removal is forwarded and keeps the lyrics");
+        wrapped(SAPProtoInteger(1, 0));
+        runUntil(^BOOL { return removed == 4; });
+        NSCAssert(removed == 4, @"A successful removal removes the lyrics");
         [NSNotificationCenter.defaultCenter removeObserver:removal];
         [NSNotificationCenter.defaultCenter removeObserver:requested];
         puts("Offline lyrics bridge tests passed");

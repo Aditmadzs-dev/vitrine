@@ -16,6 +16,18 @@
 typedef void (*SGPixieMetadata)(NSString *, void (^)(NSDictionary *));
 
 static NSString *const kTrackPrefix = @"spotify:track:";
+// Pixie's exports, looked up on the first notification: Pixie's dylib may load after this one.
+static SGPixieMetadata sg_metadata;
+static BOOL patched(void) {
+    static BOOL patched;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        BOOL (*exported)(void) = dlsym(RTLD_DEFAULT, "SAPOfflineLyricsPatched");
+        patched = exported && exported();
+        sg_metadata = dlsym(RTLD_DEFAULT, "SAPFetchOfflineLyricsMetadata");
+    });
+    return patched;
+}
 // Main queue: the tracks still to ask for, in order, and whether one is being asked for now.
 static NSMutableOrderedSet<NSString *> *sg_pending;
 static NSString *sg_asking;
@@ -57,14 +69,8 @@ static void askNext(void) {
             }];
         });
     };
-    SGPixieMetadata metadata = dlsym(RTLD_DEFAULT, "SAPFetchOfflineLyricsMetadata");
-    if (metadata) metadata([kTrackPrefix stringByAppendingString:trackID], fetch);
+    if (sg_metadata) sg_metadata([kTrackPrefix stringByAppendingString:trackID], fetch);
     else fetch(nil);
-}
-
-static BOOL patched(void) {
-    BOOL (*patched)(void) = dlsym(RTLD_DEFAULT, "SAPOfflineLyricsPatched");
-    return patched && patched();
 }
 
 %ctor {

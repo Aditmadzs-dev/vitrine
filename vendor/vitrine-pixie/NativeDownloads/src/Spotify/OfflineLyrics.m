@@ -1,6 +1,7 @@
 // Which tracks a download adds or removes, for Vitrine's offline lyrics (from EeveeSpotifyReincarnated, GPL).
 #import "OfflineLyrics.h"
 #import "ArtistMetadata.h"
+#import "SpotifyTransport.h"
 #import "TrackDownload.h"
 #import "WireProto.h"
 #import "../Playlists/PlaylistDownloadsInternal.h"
@@ -70,6 +71,31 @@ void SAPRemoveOfflineLyrics(NSString *uri, NSArray *trackURLs) {
         else if (entityURI(uri, @"track")) post(SAPOfflineLyricsRemovedNotification, @[uri]);
         else readTracks(uri, ^(NSArray *tracks) { post(SAPOfflineLyricsRemovedNotification, tracks); });
     });
+}
+
+id SAPOfflineLyricsFollowCall(id service, id method, id payload, BOOL single, id callback) {
+    if (!SAP_OFFLINE_LYRICS_PATCHED || ![payload isKindOfClass:NSData.class]) return callback;
+    BOOL offline = [service isEqual:SAPOfflineService];
+    BOOL playlist = [service isEqual:@"spotify.playlist_esperanto.proto.PlaylistService"] && [method isEqual:@"SetOfflineState"];
+    BOOL add = offline && [method isEqual:@"AddDownload"];
+    BOOL remove = offline && ([method isEqual:@"RemoveDownload"] || [method isEqual:@"RemoveAllDownloads"]);
+    if (!add && !playlist && !remove) return callback;
+    NSArray *fields = SAPProtoFields(payload);
+    // Playlist offline state, field 3: 1 adds the download, 2 removes it.
+    uint64_t state = playlist ? SAPProtoNumber(fields, 3, 0) : 0;
+    if (add || state == 1) {
+        SAPRequestOfflineLyrics(SAPProtoString(fields, add ? 2 : 1), nil);
+        return callback;
+    }
+    if (!single || !callback || !(remove || state == 2)) return callback;
+    NSString *uri = [method isEqual:@"RemoveAllDownloads"] ? @"spotify:all" : SAPProtoString(fields, remove ? 2 : 1);
+    void (^next)(NSData *) = callback;
+    return ^(NSData *data) {
+        NSArray *reply = [data isKindOfClass:NSData.class] ? SAPProtoFields(data) : nil;
+        uint64_t code = remove ? SAPProtoNumber(reply, 1, 0) : SAPProtoNumber(SAPProtoFields(SAPProtoData(reply, 1)), 1, 0);
+        if (reply && (remove ? code == 0 : (code >= 200 && code < 300))) SAPRemoveOfflineLyrics(uri, nil);
+        next(data);
+    };
 }
 
 void SAPFetchOfflineLyricsMetadata(NSString *trackURI, void (^completion)(NSDictionary *)) {

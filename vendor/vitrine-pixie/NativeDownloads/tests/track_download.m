@@ -9,6 +9,7 @@
 // Offline lyrics are tested in offline_lyrics.m.
 void SAPRequestOfflineLyrics(NSString *uri, NSArray *tracks) {}
 void SAPRemoveOfflineLyrics(NSString *uri, NSArray *tracks) {}
+id SAPOfflineLyricsFollowCall(id service, id method, id payload, BOOL single, id callback) { return callback; }
 #include <assert.h>
 static BOOL prepareReady=YES,prepareDeferred;
 static void (^pendingPreparation)(BOOL,NSString *);

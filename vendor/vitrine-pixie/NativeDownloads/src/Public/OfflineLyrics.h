@@ -18,6 +18,10 @@ extern NSNotificationName const SAPOfflineLyricsRemovedNotification;
 void SAPRequestOfflineLyrics(NSString *uri, NSArray *trackURLs);
 // The same for a removal; "spotify:all" is every download.
 void SAPRemoveOfflineLyrics(NSString *uri, NSArray *trackURLs);
+// Called by the transport hook for every service call Spotify makes outside Pixie's own hooks: requests lyrics for
+// an added download at once, and returns `callback` wrapped so a removal is reported once Spotify says it is done
+// (`single` is a callSingle: command). Any other call gets `callback` back unchanged.
+id SAPOfflineLyricsFollowCall(id service, id method, id payload, BOOL single, id callback);
 
 // A track's title and artist from Spotify's metadata, for lyrics sources that search by name: @{"name", "artist_name"},
 // nil when Spotify answered without them or for another track, @{"unavailable": @YES} when it did not answer.
