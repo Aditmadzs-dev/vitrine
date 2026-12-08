@@ -298,7 +298,7 @@ void SGRSetCoveringWindow(UIWindow *window) {
 
 BOOL SGRCoveredByWindow(UIView *view) {
     UIWindow *covering = sg_coveringWindow;
-    return covering && !covering.hidden && view.window && view.window != covering;
+    return covering && view.window && view.window != covering;
 }
 
 void SGRObservePlayerTransition(id owner, void (^began)(id owner), void (^ended)(id owner)) {

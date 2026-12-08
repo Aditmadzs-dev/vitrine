@@ -320,7 +320,7 @@ typedef struct {
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(scheduleLink) name:UIApplicationDidBecomeActiveNotification object:nil];
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(scheduleLink) name:UIApplicationWillResignActiveNotification object:nil];
     // Nor is it seen under the landscape lyrics' window, which has a card of its own.
-    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(scheduleLink) name:SGRCoveringWindowDidChangeNotification object:nil];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(coverChanged) name:SGRCoveringWindowDidChangeNotification object:nil];
     return self;
 }
 
@@ -636,6 +636,12 @@ typedef struct {
     NSInteger ms = _sample ? [self positionMs]
                            : (NSInteger)((state.isPaused ? state.positionAsOfTimestamp : state.position) * 1000) - SGKaraokeDelayMs();
     if (ms != _reported) [self stir];
+}
+
+// Only a card whose cover changed restarts: one running in front, the landscape card among them, keeps its link.
+- (void)coverChanged {
+    if (SGRCoveredByWindow(self) == (_link == nil)) return;
+    [self scheduleLink];
 }
 
 - (void)playerTransitionChanged:(NSNotification *)note {
