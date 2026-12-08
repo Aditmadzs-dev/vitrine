@@ -716,10 +716,9 @@ static BOOL isMoving(UIView *view) {
 }
 
 static UIImageView *glyphView(UIView *button) {
-    __block UIImageView *glyph = (UIImageView *)SGFirstView(button, ^BOOL(UIView *v) {
+    return (UIImageView *)SGFirstView(button, ^BOOL(UIView *v) {
         return [v isKindOfClass:UIImageView.class] && !v.hidden && ((UIImageView *)v).image;
     });
-    return glyph;
 }
 
 static BOOL isTabButton(UIView *view) {

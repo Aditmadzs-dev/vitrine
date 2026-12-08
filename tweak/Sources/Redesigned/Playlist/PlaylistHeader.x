@@ -94,10 +94,9 @@ static void conceal(UIView *view) {
 }
 
 static UIView *firstOfClass(UIView *root, Class wanted) {
-    UIView *found = SGFirstView(root, ^BOOL(UIView *v) {
+    return SGFirstView(root, ^BOOL(UIView *v) {
         return [v isKindOfClass:wanted];
     });
-    return found;
 }
 
 #pragma mark - the cover, full bleed

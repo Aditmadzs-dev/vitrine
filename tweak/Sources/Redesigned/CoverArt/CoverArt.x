@@ -80,7 +80,6 @@ static void glassCapsule(UIView *control, UIColor *film, UIColor *text) {
     if (text) recolorLabels(control, text);
 }
 
-
 static UIColor *whiteFilm(void) { return [UIColor colorWithWhite:1 alpha:0.8]; }
 static UIColor *greenFilm(void) { return [UIColor colorWithRed:0.215 green:0.949 blue:0 alpha:0.42]; }
 

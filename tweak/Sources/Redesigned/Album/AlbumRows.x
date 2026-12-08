@@ -450,16 +450,7 @@ static void rowResized(UIView *row) {
 // cell class carries Home's sections and the album's footer too, and a walk up to the page on every pass of
 // every cell is what the answer is cached to avoid.
 static BOOL isTrackContent(UIView *content) {
-    static NSMutableDictionary<id, NSNumber *> *answers;
-    if (!answers) answers = [NSMutableDictionary dictionary];
-    Class cls = object_getClass(content);
-    if (!cls) return NO;
-    NSNumber *answer = answers[(id<NSCopying>)cls];
-    if (!answer) {
-        answer = @(SGClassNamed(cls, @"RetrievalListStructuredData"));
-        answers[(id<NSCopying>)cls] = answer;
-    }
-    return answer.boolValue;
+    return SGClassNamed(object_getClass(content), @"RetrievalListStructuredData");
 }
 
 %hook _TtC12Element_List18CollectionViewCell

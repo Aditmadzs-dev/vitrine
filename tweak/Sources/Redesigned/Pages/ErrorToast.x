@@ -22,10 +22,9 @@ static const CGFloat kRadius = 24;
 
 // The Reload button: Spotify's Primary button, found by its identifier. Only found, to keep its word as it is.
 static UIView *reloadIn(UIView *toast) {
-    UIView *found = SGFirstView(toast, ^BOOL(UIView *view) {
+    return SGFirstView(toast, ^BOOL(UIView *view) {
         return [view.accessibilityIdentifier isEqualToString:@"Encore.Button.Primary"];
     });
-    return found;
 }
 
 // The cross: the Tertiary button at the top-left of the page the toast stands on, as on the cover art page.

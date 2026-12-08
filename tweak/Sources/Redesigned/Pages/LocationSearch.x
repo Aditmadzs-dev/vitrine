@@ -79,10 +79,9 @@ static void dressClearButtons(UIView *table) {
 }
 
 static UIView *backIn(UIView *header) {
-    UIView *back = SGFirstView(header, ^BOOL(UIView *v) {
+    return SGFirstView(header, ^BOOL(UIView *v) {
         return [v.accessibilityLabel isEqualToString:@"Back"] && SGClassNamed(v.class, @"Button");
     });
-    return back;
 }
 
 // The title: the wide label of the header's first row.

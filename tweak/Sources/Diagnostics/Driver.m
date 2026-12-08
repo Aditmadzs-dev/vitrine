@@ -406,7 +406,7 @@ static UIView *controllerView(NSString *name) {
     Class cls = NSClassFromString(name);
     if (!cls) return nil;
     for (UIWindow *window in windows()) {
-        __block UIView *found = SGFirstView(window, ^BOOL(UIView *view) {
+        UIView *found = SGFirstView(window, ^BOOL(UIView *view) {
             return [view.nextResponder isKindOfClass:cls] && isShown(view);
         });
         if (found) return found;

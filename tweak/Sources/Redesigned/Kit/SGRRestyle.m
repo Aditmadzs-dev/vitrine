@@ -288,6 +288,15 @@ static BOOL identifierMatches(NSString *identifier, NSString *wanted, NSString *
     return prefix ? [identifier hasPrefix:prefix] : [identifier isEqualToString:wanted];
 }
 
+static UIView *findIdentifier(UIView *view, NSString *identifier, NSString *prefix) {
+    if (identifierMatches(view.accessibilityIdentifier, identifier, prefix)) return view;
+    for (UIView *sub in view.subviews) {
+        UIView *found = findIdentifier(sub, identifier, prefix);
+        if (found) return found;
+    }
+    return nil;
+}
+
 BOOL SGRIsAvatar(UIView *view) {
     static Class faceClass;
     if (!faceClass) faceClass = NSClassFromString(@"_TtC29ListeningActivity_ElementsKit21AdaptiveFaceContainer");
@@ -298,8 +307,8 @@ BOOL SGRIsAvatar(UIView *view) {
 UIView *SGRFindByIdentifier(UIView *root, NSString *identifier, const void *cacheKey) {
     if (!root || !identifier.length) return nil;
     NSString *prefix = prefixOf(identifier);
-    BOOL (^match)(UIView *) = ^BOOL(UIView *v) { return identifierMatches(v.accessibilityIdentifier, identifier, prefix); };
-    return cacheKey ? SGFindRemembered(root, cacheKey, match) : SGFirstView(root, match);
+    if (!cacheKey) return findIdentifier(root, identifier, prefix);
+    return SGFindRemembered(root, cacheKey, ^BOOL(UIView *v) { return identifierMatches(v.accessibilityIdentifier, identifier, prefix); });
 }
 
 UIView *SGRChildNamed(UIView *host, NSString *name) {

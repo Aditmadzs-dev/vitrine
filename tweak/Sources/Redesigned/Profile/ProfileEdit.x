@@ -29,10 +29,9 @@ static char kButtonGlassKey, kTitleGlassKey;
 static __weak UINavigationController *sg_profileNavigation;
 
 static UILabel *labelIn(UIView *root) {
-    UILabel *found = (UILabel *)SGFirstView(root, ^BOOL(UIView *v) {
+    return (UILabel *)SGFirstView(root, ^BOOL(UIView *v) {
         return [v isKindOfClass:UILabel.class] && ((UILabel *)v).text.length;
     });
-    return found;
 }
 
 static void glassCapsule(UIView *control, UILabel *label, const void *key, CGFloat padding, CGFloat height, UIView *bar) {

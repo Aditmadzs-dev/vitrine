@@ -60,23 +60,23 @@ typedef NS_ENUM(NSInteger, SGNameTest) { SGNameContains, SGNameEndsWith, SGNameI
 static BOOL classAnswer(NSMapTable<NSString *, NSMutableDictionary *> *__strong *cache, Class cls, NSString *marker, SGNameTest test) {
     if (!cls || !marker) return NO;
     static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT;
+    // One section: a miss works out its answer under the lock, once per class and marker, and calls nothing that
+    // takes it again.
     os_unfair_lock_lock(&lock);
     if (!*cache) *cache = [NSMapTable mapTableWithKeyOptions:NSPointerFunctionsOpaqueMemory | NSPointerFunctionsOpaquePersonality
                                                 valueOptions:NSPointerFunctionsStrongMemory];
     NSMutableDictionary *answers = [*cache objectForKey:marker];
     if (!answers) [*cache setObject:(answers = [NSMutableDictionary dictionary]) forKey:marker];
     NSNumber *answer = answers[(id<NSCopying>)cls];
+    if (!answer) {
+        NSString *name = NSStringFromClass(cls);
+        answers[(id<NSCopying>)cls] = answer = @(test == SGNameContains ? [name containsString:marker]
+                                                 : test == SGNameEndsWith ? [name hasSuffix:marker]
+                                                 : test == SGNameIs ? [name isEqualToString:marker]
+                                                 : [name hasPrefix:marker]);
+    }
     os_unfair_lock_unlock(&lock);
-    if (answer) return answer.boolValue;
-    NSString *name = NSStringFromClass(cls);
-    BOOL yes = test == SGNameContains ? [name containsString:marker]
-             : test == SGNameEndsWith ? [name hasSuffix:marker]
-             : test == SGNameIs ? [name isEqualToString:marker]
-             : [name hasPrefix:marker];
-    os_unfair_lock_lock(&lock);
-    answers[(id<NSCopying>)cls] = @(yes);
-    os_unfair_lock_unlock(&lock);
-    return yes;
+    return answer.boolValue;
 }
 
 BOOL SGClassNamed(Class cls, NSString *marker) {

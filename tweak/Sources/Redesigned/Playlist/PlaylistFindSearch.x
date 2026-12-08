@@ -17,7 +17,7 @@ static const CGFloat kCancelPadding = 6;
 static UIView *searchFieldBoxIn(UIView *bar) {
     UIView *cached = objc_getAssociatedObject(bar, &kBoxKey);
     if (cached && cached.superview) return cached;
-    __block UIView *found = SGFirstView(bar, ^BOOL(UIView *v) {
+    UIView *found = SGFirstView(bar, ^BOOL(UIView *v) {
         return SGClassNamed(v.class, @"SearchBarSearchFieldBackgroundView");
     });
     if (found) objc_setAssociatedObject(bar, &kBoxKey, found, OBJC_ASSOCIATION_RETAIN_NONATOMIC);

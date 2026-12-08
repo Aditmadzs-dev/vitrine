@@ -159,10 +159,9 @@ static NSArray<UIControl *> *chips(UIStackView *stack) {
 // The chip in effect: selected, or drawn solid with its glass hidden (home-feed-default, trees 2026-10-11).
 static BOOL chosen(UIControl *chip) {
     if (chip.selected) return YES;
-    BOOL solid = SGFirstView(chip, ^BOOL(UIView *v) {
+    return SGFirstView(chip, ^BOOL(UIView *v) {
         return SGClassNamed(v.class, @"ChipGlassView") && v.hidden;
     }) != nil;
-    return solid;
 }
 
 // The Following feed (Music, then Following): new releases from followed artists, Spotify's own list and not a Home

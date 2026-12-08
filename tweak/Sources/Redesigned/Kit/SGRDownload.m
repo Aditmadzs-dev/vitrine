@@ -11,10 +11,9 @@ static NSString *const kIdentifierPrefix = @"DownloadButton.Granular.";
 static NSString *const kPlainIdentifier = @"Components.UI.DownloadButton";
 
 static UIView *identifiedIn(UIView *source, NSString *prefix) {
-    UIView *found = SGFirstView(source, ^BOOL(UIView *v) {
+    return SGFirstView(source, ^BOOL(UIView *v) {
         return [v.accessibilityIdentifier hasPrefix:prefix];
     });
-    return found;
 }
 
 // The Encore object behind the button: the target of the button's own action (-performAction).

@@ -99,9 +99,7 @@ static BOOL eachOutsideStrip(UIView *view, UIView *root, BOOL (^fn)(UIView *view
 }
 
 static UIView *stripIn(UIView *root) {
-    __block UIView *strip = nil;
-    SGFirstView(root, ^BOOL(UIView *v) { if (isStrip(v)) strip = v; return strip != nil; });
-    return strip;
+    return SGFirstView(root, ^BOOL(UIView *v) { return isStrip(v); });
 }
 
 // The listener's avatar at the strip's right end: a small round SwiftUI view (24pt, r=12) whose fill is the

@@ -65,10 +65,9 @@ static void extendRecentsList(UIView *page, UICollectionView *list) {
 // The row of chips scrolls inside the chips view: the chips of a filter just picked are put there after the page's
 // own layout, so the scroll view is watched, and every chip in it is dressed (a chip already dressed is left be).
 static UIScrollView *chipsScrollIn(UIView *chips) {
-    __block UIScrollView *found = (UIScrollView *)SGFirstView(chips, ^BOOL(UIView *v) {
+    return (UIScrollView *)SGFirstView(chips, ^BOOL(UIView *v) {
         return [v isKindOfClass:UIScrollView.class];
     });
-    return found;
 }
 
 static void watchChips(UIView *chips) {

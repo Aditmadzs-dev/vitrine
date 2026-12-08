@@ -14,8 +14,9 @@ __weak UIView *sg_npvBackdropRoot = nil;
         return;
     }
     UIView *cardRoot = sg_lyricsCardRoot, *pageRoot = sg_lyricsPageRoot, *homeRoot = sg_homeRoot, *npvRoot = sg_npvBackdropRoot;
-    // Home takes only the base surface away, so with Home alone any other color goes through without the walk.
-    if (!cardRoot && !pageRoot && !npvRoot && !SGIsBaseSurface(color)) homeRoot = nil;
+    // Home takes only the base surface away, so for any other color Home is not looked for, and with Home alone no walk.
+    BOOL base = SGIsBaseSurface(color);
+    if (!base) homeRoot = nil;
     if (cardRoot || pageRoot || homeRoot || npvRoot) {
         UIView *view = (UIView *)self.delegate;
         if ([view isKindOfClass:UIView.class] && view.layer == self && !SGKeepsColor(view)) {
@@ -29,7 +30,7 @@ __weak UIView *sg_npvBackdropRoot = nil;
             }
             if (lyrics) {
                 color = NULL;
-            } else if (home && SGIsBaseSurface(color)) {
+            } else if (home) {
                 // Home keeps its cards and its placeholders; only the base surface the gradient
                 // of Native/Home/HomeGradient.x sits behind goes.
                 color = NULL;

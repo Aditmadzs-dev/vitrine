@@ -100,10 +100,9 @@ static void contentParts(UIView *content, UIView **label, UIView **action) {
 }
 
 static UILabel *innerLabel(UIView *label) {
-    UILabel *found = (UILabel *)SGFirstView(label, ^BOOL(UIView *view) {
+    return (UILabel *)SGFirstView(label, ^BOOL(UIView *view) {
         return [view isKindOfClass:UILabel.class];
     });
-    return found;
 }
 
 // Encore exposes the complete spoken title before its inner UILabel has been
