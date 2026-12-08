@@ -144,6 +144,40 @@ Pixie exports it as `SAPOfflineBackupPatched`. Only when it is true:
 Do not force `offline_playable_cache_allow_default` or `key-caching-auto-offline`. Either one makes the
 core ask for that offline key by itself, which ends with the downloads removed as above.
 
+### Offline lyrics
+
+Spotify keeps lyrics for offline use in `lyrics_offline.sqlite3` in the app's Application Support folder, one row a
+track in the table `lyrics_entities` (columns `track_uri` and `entity_data`). A build with this feature fills that
+table with the lines of Vitrine's lyrics sources, so a downloaded song shows them on Spotify's lyrics page without a
+connection. There is no switch: it runs in every patched build while at least one lyrics source is on.
+
+- `tools/patch_lyrics_offline_cache.py` changes two instructions in Spotify's lyrics loader, on the path it takes
+  when offline. The loader then skips its in-memory cache and reads the SQLite row, so a row written while the app
+  runs shows. It also treats Spotify's offline-lyrics flag as on at that one place; the flag itself stays as the
+  server sends it. The patch finds the code by instruction shape and knows the shapes of Spotify 9.1.90 to 9.2.4. If
+  it finds no match or more than one, it changes nothing. Builds before 9.1.90 (9.1.78, 9.1.88) get no patch, so
+  the feature stays off there. `tests/discovered_targets.py` checks that the patch applies once on 9.2.2 and 9.2.4.
+  `tools/build_vitrine_9190.py` writes the result into the generated header `OfflineLyricsPatch.h`, and Pixie
+  exports it as `SAPOfflineLyricsPatched`. The checked-in default is 0: Pixie then posts nothing and Vitrine writes
+  nothing.
+- `src/Spotify/OfflineLyrics.m` names the tracks of each download Spotify is asked to add or remove. It covers
+  Spotify's own download controls (`src/Spotify/NativeOfflineAdapter.m`), the offline service calls from Spotify and
+  from Pixie (`src/Spotify/SpotifyTransportHooks.m`), and Pixie's Delete in Downloaded tracks. It posts the
+  `SAPOfflineLyricsRequested` and `SAPOfflineLyricsRemoved` notifications. It reads an album's or playlist's tracks
+  from Spotify, and a track's title and artist from Spotify's metadata (`SAPFetchOfflineLyricsMetadata`).
+- `tweak/Sources/Shared/Pixie/OfflineLyrics.x` listens for those notifications. It asks Vitrine's lyrics sources for
+  one track at a time, in the order set under Lyrics sources in Mod Settings.
+- `tweak/Sources/Shared/Pixie/OfflineLyricsStore.swift` writes the row. It builds the row with Spotify's own types
+  for it, read from the app at run time, and checks that the row decodes back to the same lines. If those types are
+  missing, the row does not decode back the same, or `lyrics_entities` has columns other than the two above, it
+  writes nothing and logs why. The table `vitrine_lyrics_projection_v1`, in the same file, records each row Vitrine
+  wrote and the row it replaced. When the download is removed, the replaced row goes back, unless Spotify has
+  changed the row since. The store switches the file to WAL mode, so Spotify's reads never wait for a write.
+
+To check it, download a song and watch `make log` for `[spotifyglass] offline lyrics: <track> saved, <n> lines from
+<source>`. Only songs downloaded after a build with this feature was installed get lyrics. The rows use a gray
+background, with no colors from the song. Patched and built on Spotify 9.2.4 on 2026-12-07; not run on a device yet.
+
 ## Updating for a new Spotify build
 
 1. Run the `--pixie` build on the decrypted IPA of the new build. Keep the IPA and its
