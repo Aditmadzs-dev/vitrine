@@ -560,7 +560,7 @@ static NSArray<UIView *> *tabItems(NSMutableArray<NSString *> *titles) {
                 if (!isShown(item)) continue;
                 __block NSString *title = item.accessibilityLabel;
                 SGFirstView(item, ^BOOL(UIView *v) {
-                    if (textOf(v).length) title = textOf(v);
+                    if (!title.length && textOf(v).length) title = textOf(v);
                     return title.length > 0;
                 });
                 [items addObject:item];

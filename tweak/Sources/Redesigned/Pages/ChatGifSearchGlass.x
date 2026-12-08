@@ -13,9 +13,10 @@ static void glassGifSearch(UIView *view) {
     if (field.backgroundColor && field.backgroundColor != UIColor.clearColor)
         field.backgroundColor = UIColor.clearColor;
     SGRHoldClear(field);
-    UIView *clear = SGFirstView(field, ^BOOL(UIView *v) {
-        return [v.accessibilityLabel isEqualToString:@"Clear search text"] &&
-               [v.accessibilityIdentifier isEqualToString:@"Encore.Button.Tertiary"];
+    __block UIView *clear = nil;
+    SGForEachView(field, ^(UIView *v) {
+        if ([v.accessibilityLabel isEqualToString:@"Clear search text"] &&
+            [v.accessibilityIdentifier isEqualToString:@"Encore.Button.Tertiary"]) clear = v;
     });
     if (clear && clear.bounds.size.width > 1 && !clear.hidden) {
         SGRUnclipUpTo(clear, ^BOOL(UIView *v) { return v == view; });
