@@ -279,19 +279,13 @@ BOOL SGRObserveLayout(UIView *view, void (^laidOut)(UIView *view)) {
 }
 
 // An identifier ending in * matches by prefix, for Spotify's ids that carry an entity after a dash.
-static BOOL identifierMatches(NSString *identifier, NSString *wanted) {
-    if (!identifier) return NO;
-    if ([wanted hasSuffix:@"*"]) return [identifier hasPrefix:[wanted substringToIndex:wanted.length - 1]];
-    return [identifier isEqualToString:wanted];
+// The prefix of a wanted id ending in *, nil for one matched whole: worked out once per lookup, not per view.
+static NSString *prefixOf(NSString *wanted) {
+    return [wanted hasSuffix:@"*"] ? [wanted substringToIndex:wanted.length - 1] : nil;
 }
 
-static UIView *findIdentifier(UIView *view, NSString *identifier) {
-    if (identifierMatches(view.accessibilityIdentifier, identifier)) return view;
-    for (UIView *sub in view.subviews) {
-        UIView *found = findIdentifier(sub, identifier);
-        if (found) return found;
-    }
-    return nil;
+static BOOL identifierMatches(NSString *identifier, NSString *wanted, NSString *prefix) {
+    return prefix ? [identifier hasPrefix:prefix] : [identifier isEqualToString:wanted];
 }
 
 BOOL SGRIsAvatar(UIView *view) {
@@ -303,13 +297,14 @@ BOOL SGRIsAvatar(UIView *view) {
 
 UIView *SGRFindByIdentifier(UIView *root, NSString *identifier, const void *cacheKey) {
     if (!root || !identifier.length) return nil;
-    if (!cacheKey) return findIdentifier(root, identifier);
-    return SGFindRemembered(root, cacheKey, ^BOOL(UIView *v) { return identifierMatches(v.accessibilityIdentifier, identifier); });
+    NSString *prefix = prefixOf(identifier);
+    BOOL (^match)(UIView *) = ^BOOL(UIView *v) { return identifierMatches(v.accessibilityIdentifier, identifier, prefix); };
+    return cacheKey ? SGFindRemembered(root, cacheKey, match) : SGFirstView(root, match);
 }
 
 UIView *SGRChildNamed(UIView *host, NSString *name) {
     for (UIView *sub in host.subviews) {
-        if ([NSStringFromClass(sub.class) isEqualToString:name]) return sub;
+        if (SGClassIs(sub.class, name)) return sub;
     }
     return nil;
 }
@@ -364,8 +359,11 @@ void SGRConceal(UIView *view) {
 }
 
 void SGRFindByIdentifiers(UIView *root, NSArray<NSString *> *identifiers, const void *const cacheKeys[], UIView *__strong found[]) {
+    NSMutableArray *prefixes = [NSMutableArray arrayWithCapacity:identifiers.count];
+    for (NSString *identifier in identifiers) [prefixes addObject:prefixOf(identifier) ?: NSNull.null];
     SGFindRememberedAll(root, identifiers.count, cacheKeys, ^BOOL(NSUInteger i, UIView *v) {
-        return identifierMatches(v.accessibilityIdentifier, identifiers[i]);
+        NSString *prefix = prefixes[i];
+        return identifierMatches(v.accessibilityIdentifier, identifiers[i], prefix == (id)NSNull.null ? nil : prefix);
     }, found);
 }
 
