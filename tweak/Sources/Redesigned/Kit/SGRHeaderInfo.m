@@ -5,7 +5,6 @@
 #import "SGRActionRow.h"
 #import "SGRGlass.h"
 #import "SGRRestyle.h"
-#import "SGRGlass.h"
 #import "SGRTokens.h"
 
 const CGFloat SGRHeaderInfoBottom = 14;
@@ -58,40 +57,6 @@ static const CGFloat kPictureGap = 8;
 
 // A face is at least this wide, and square give or take a point.
 static const CGFloat kMinFace = 16;
-
-@interface SGRArtistDownloadButton : UIControl
-@property (nonatomic, copy) void (^action)(void);
-@end
-
-@implementation SGRArtistDownloadButton {
-    UIImageView *_glyph;
-}
-- (instancetype)initWithFrame:(CGRect)frame {
-    if (!(self = [super initWithFrame:frame])) return nil;
-    _glyph = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"arrow.down"]];
-    _glyph.contentMode = UIViewContentModeScaleAspectFit;
-    _glyph.tintColor = SGRPrimary();
-    _glyph.userInteractionEnabled = NO;
-    [self addSubview:_glyph];
-    self.isAccessibilityElement = YES;
-    self.accessibilityTraits = UIAccessibilityTraitButton;
-    self.accessibilityLabel = @"Download";
-    self.accessibilityIdentifier = @"Vitrine.Artist.Download";
-    [self addTarget:self action:@selector(sgr_down) forControlEvents:UIControlEventTouchDown];
-    [self addTarget:self action:@selector(sgr_up) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
-    [self addTarget:self action:@selector(sgr_tap) forControlEvents:UIControlEventTouchUpInside];
-    return self;
-}
-- (void)layoutSubviews {
-    [super layoutSubviews];
-    static char glassKey;
-    SGRGlassInside(self, &glassKey, SGRGlassCircleSize);
-    _glyph.frame = CGRectMake(round((self.bounds.size.width - 24) / 2), round((self.bounds.size.height - 24) / 2), 24, 24);
-}
-- (void)sgr_down { SGRAnimate(SGRMotionPress, ^{ self.transform = CGAffineTransformMakeScale(0.92, 0.92); }, nil); }
-- (void)sgr_up { SGRAnimate(SGRMotionPress, ^{ self.transform = CGAffineTransformIdentity; }, nil); }
-- (void)sgr_tap { if (self.action) self.action(); }
-@end
 
 UIImageView *SGRCreatorPicture(UIView *root) {
     if (!root) return nil;
@@ -169,23 +134,25 @@ UIImageView *SGRCreatorPicture(UIView *root) {
 }
 @end
 static char kInfoGlassKey, kInfoDimKey;
+// A glass circle with a symbol that runs a block: the "i" (About) and the artist's Download.
 @interface SGRInfoButton : UIControl
 @property (nonatomic, copy) void (^action)(void);
+- (instancetype)initWithSymbol:(NSString *)symbol label:(NSString *)label;
 @end
 @implementation SGRInfoButton {
     UIImageView *_glyph;
 }
-- (instancetype)initWithFrame:(CGRect)frame {
-    if (!(self = [super initWithFrame:frame])) return nil;
+- (instancetype)initWithSymbol:(NSString *)symbol label:(NSString *)label {
+    if (!(self = [super initWithFrame:CGRectZero])) return nil;
     UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:kInfoGlyph weight:UIImageSymbolWeightSemibold];
-    _glyph = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"info" withConfiguration:config]];
+    _glyph = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:symbol withConfiguration:config]];
     _glyph.contentMode = UIViewContentModeCenter;
     _glyph.tintColor = SGRPrimary();
     _glyph.userInteractionEnabled = NO;
     [self addSubview:_glyph];
     self.isAccessibilityElement = YES;
     self.accessibilityTraits = UIAccessibilityTraitButton;
-    self.accessibilityLabel = @"About";
+    self.accessibilityLabel = label;
     [self addTarget:self action:@selector(sgr_down) forControlEvents:UIControlEventTouchDown];
     [self addTarget:self action:@selector(sgr_up) forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
     [self addTarget:self action:@selector(sgr_tap) forControlEvents:UIControlEventTouchUpInside];
@@ -219,7 +186,7 @@ static char kInfoGlassKey, kInfoDimKey;
     UIImage *_titleImage;   // what the title's place is laid out for; the logo keeps its picture while it fades out
     SGRMirrorButton *_shuffle, *_trailing, *_download;
     UIScrollView *_leadingControls;
-    SGRArtistDownloadButton *_artistDownload;
+    SGRInfoButton *_artistDownload;
     UIImage *_shuffleGlyph;   // _shuffle fallback for pages without a custom leading glyph.
     SGRPlayCapsule *_play;
     // The artist row's, made by -showInfoPlay:... and never by the other pages.
@@ -446,23 +413,6 @@ static char kInfoGlassKey, kInfoDimKey;
          trailingFallback:[UIImage systemImageNamed:@"plus"] playColor:playColor];
 }
 
-- (void)showArtistShuffle:(UIView *)shuffle play:(UIView *)play follow:(UIView *)follow
-           downloadAction:(void (^)(void))action playColor:(UIColor *)playColor {
-    if (!action) {
-        [self showShuffle:shuffle play:play trailing:follow trailingFallback:nil playColor:playColor];
-        return;
-    }
-    [self sgr_prepareLeadingControls];
-    if (!_artistDownload) {
-        _artistDownload = [[SGRArtistDownloadButton alloc] initWithFrame:CGRectZero];
-        [_leadingControls addSubview:_artistDownload];
-    }
-    _artistDownload.action = action;
-    _artistDownload.hidden = NO;
-    _download.hidden = YES;
-    [self sgr_showShuffle:shuffle play:play trailing:follow trailingFallback:nil playColor:playColor];
-}
-
 - (void)sgr_prepareLeadingControls {
     if (!_leadingControls) {
         _leadingControls = [[UIScrollView alloc] initWithFrame:CGRectZero];
@@ -529,7 +479,7 @@ static char kInfoGlassKey, kInfoDimKey;
     [self showShuffle:nil play:nil trailing:trailing trailingFallback:trailingFallback playColor:playColor];
     if (!_roundPlay) {
         _roundPlay = [[SGRRoundPlay alloc] initWithFrame:CGRectZero];
-        _info = [[SGRInfoButton alloc] initWithFrame:CGRectZero];
+        _info = [[SGRInfoButton alloc] initWithSymbol:@"info" label:@"About"];
         [self addSubview:_info];
         [self addSubview:_roundPlay];
         _measuredWidth = -1;
@@ -556,12 +506,16 @@ static char kInfoGlassKey, kInfoDimKey;
 - (void)showArtistInfoPlay:(UIView *)play trailing:(UIView *)trailing
            downloadAction:(void (^)(void))action playColor:(UIColor *)playColor {
     [self showInfoPlay:play trailing:trailing trailingFallback:nil playColor:playColor];
-    if (action && !_artistDownload) _artistDownload = [[SGRArtistDownloadButton alloc] initWithFrame:CGRectZero];
-    if (action && _artistDownload.superview != self) [self addSubview:_artistDownload];
-    BOOL changed = _artistDownload && (_artistDownload.hidden != (action == nil));
+    if (action && !_artistDownload) {
+        _artistDownload = [[SGRInfoButton alloc] initWithSymbol:@"arrow.down" label:@"Download"];
+        _artistDownload.accessibilityIdentifier = @"Vitrine.Artist.Download";
+    }
+    BOOL changed = action && _artistDownload.superview != self;
+    if (changed) [self addSubview:_artistDownload];
+    changed |= _artistDownload && _artistDownload.hidden != (action == nil);
     _artistDownload.action = action;
     _artistDownload.hidden = action == nil;
-    if (changed || action) [self setNeedsLayout];
+    if (changed) [self setNeedsLayout];
 }
 - (void)sgr_layoutSeparateControlsAtY:(CGFloat)y width:(CGFloat)width {
     CGFloat side = SGRActionHeight;
@@ -570,14 +524,14 @@ static char kInfoGlassKey, kInfoDimKey;
     BOOL rtl = self.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
     _play.frame = CGRectMake(rtl ? kSide : width - kSide - playWidth, y, playWidth, side);
     CGFloat leadingWidth = MAX(0, rowWidth - playWidth - kRowSpacing);
-    CGFloat x = 0;
-    UIView *download = _download.hidden ? (UIView *)_artistDownload : _download;
-    for (UIView *button in @[_shuffle, download, _trailing]) {
-        if (button.hidden) continue;
-        button.frame = CGRectMake(x, 0, side, side);
-        x += side + kRowSpacing;
+    NSMutableArray<UIView *> *shown = [NSMutableArray array];
+    for (UIView *button in @[_shuffle, _download, _trailing]) if (!button.hidden) [shown addObject:button];
+    CGFloat controlsWidth = MAX(0, shown.count * (side + kRowSpacing) - kRowSpacing);
+    // Shuffle at the leading edge, so the right one in a right-to-left row.
+    for (NSUInteger i = 0; i < shown.count; i++) {
+        CGFloat x = i * (side + kRowSpacing);
+        shown[i].frame = CGRectMake(rtl ? controlsWidth - side - x : x, 0, side, side);
     }
-    CGFloat controlsWidth = MAX(0, x - kRowSpacing);
     CGFloat groupWidth = MIN(controlsWidth, leadingWidth);
     _leadingControls.frame = CGRectMake(rtl ? width - kSide - groupWidth : kSide, y, groupWidth, side);
     _leadingControls.contentSize = CGSizeMake(controlsWidth, side);
@@ -656,7 +610,8 @@ static char kInfoGlassKey, kInfoDimKey;
         _roundPlay.frame = disc;
         _info.frame = CGRectMake(CGRectGetMinX(disc) - kRowSpacing - side, y + inset, side, side);
         _trailing.frame = CGRectMake(CGRectGetMaxX(disc) + kRowSpacing, y + inset, side, side);
-        if (hasDownload) _artistDownload.frame = CGRectMake(CGRectGetMaxX(_trailing.frame) + kRowSpacing, y + inset, side, side);
+        CGFloat beside = _trailing.hidden ? CGRectGetMaxX(disc) : CGRectGetMaxX(_trailing.frame);
+        if (hasDownload) _artistDownload.frame = CGRectMake(beside + kRowSpacing, y + inset, side, side);
         y += kRoundPlay;
     } else {
     if (_leadingControls && !_leadingControls.hidden) {

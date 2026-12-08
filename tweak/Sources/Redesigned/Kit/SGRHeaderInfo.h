@@ -75,10 +75,6 @@ UIControl *SGRHeaderDownloadControl(UIView *header);
 // horizontally when they do not fit.
 - (void)showShuffle:(UIView *)shuffle play:(UIView *)play add:(UIView *)add
            download:(UIControl *)download playColor:(UIColor *)playColor;
-// Artist row: Spotify's shuffle, then the custom release picker and Follow in
-// the leading scroll group, with Spotify's Play at the trailing edge.
-- (void)showArtistShuffle:(UIView *)shuffle play:(UIView *)play follow:(UIView *)follow
-          downloadAction:(void (^)(void))downloadAction playColor:(UIColor *)playColor;
 // A picture drawn in the title's place, such as an artist's logo; the title stays its spoken name. nil
 // draws the title again.
 - (void)showTitleImage:(UIImage *)image;

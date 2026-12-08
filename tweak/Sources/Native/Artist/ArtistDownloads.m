@@ -2,24 +2,16 @@
 // Spotify owns the row and its arranged views; none of those views are moved or hidden here.
 #import <objc/runtime.h>
 #import <objc/message.h>
-#import <dlfcn.h>
 #import "Core/SGCore.h"
 #import "Artist.h"
 #import "Shared/Navigation/TabIcons.h"
+#import "Shared/Pixie/PixieDownloads.h"
 
 static char kNativeArtistDownloadContext;
 static NSString *const kArtistMenuPrefix = @"Components.UI.ContextMenuButton-";
 static NSString *const kArtistPageIdentifier = @"creator-page";
 static NSString *const kShuffleIdentifier = @"Components.UI.ShuffleButton";
 static NSString *const kTitleIdentifier = @"Encore.AdaptiveTitle";
-typedef void (*SGArtistDownloadPresenter)(NSString *, NSString *, UIViewController *);
-
-static SGArtistDownloadPresenter downloadPresenter(void) {
-    static SGArtistDownloadPresenter show;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{ show = dlsym(RTLD_DEFAULT, "SAPShowArtistDownloads"); });
-    return show;
-}
 
 static NSCharacterSet *invalidArtistIdentifierCharacters(void) {
     static NSCharacterSet *invalid;
@@ -78,7 +70,7 @@ static Method pageURIMethodForClass(Class cls) {
 @property(nonatomic, weak) UIView *menuParent, *shuffleParent;
 @property(nonatomic, weak) UIView *constraintMenu, *constraintRow;
 @property(nonatomic, weak) UILabel *titleLabel;
-@property(nonatomic, weak) UIViewController *presenter, *uriResponder;
+@property(nonatomic, weak) UIViewController *presenter;
 @property(nonatomic, strong) UIButton *button;
 @property(nonatomic, copy) NSArray<NSLayoutConstraint *> *constraints;
 @property(nonatomic, copy) NSString *uri, *name, *menuIdentifier, *headerURI;
@@ -89,14 +81,7 @@ static BOOL isDescendant(UIView *view, UIView *ancestor) {
     return view && ancestor && view != ancestor && [view isDescendantOfView:ancestor];
 }
 
-static UIView *creatorPageForHeader(UIView *header, SGNativeArtistDownloadContext *context) {
-    UIView *cached = context.page;
-    if ([cached.accessibilityIdentifier isEqualToString:kArtistPageIdentifier] && isDescendant(header, cached)) {
-        for (UIView *view = header; view && view != cached; view = view.superview) {
-            if ([view.accessibilityIdentifier isEqualToString:kArtistPageIdentifier]) return view;
-        }
-        return cached;
-    }
+static UIView *creatorPageForHeader(UIView *header) {
     for (UIView *view = header; view; view = view.superview) {
         if ([view.accessibilityIdentifier isEqualToString:kArtistPageIdentifier]) return view;
     }
@@ -141,7 +126,6 @@ static void cacheAnchors(SGNativeArtistDownloadContext *context, UIView *header)
     });
 
     UIView *row = commonActionRow(header, menu, shuffle);
-    BOOL changedIdentitySource = context.menu != menu || ![context.menuIdentifier isEqualToString:menu.accessibilityIdentifier];
     context.header = header;
     context.menu = menu;
     context.shuffle = shuffle;
@@ -150,41 +134,13 @@ static void cacheAnchors(SGNativeArtistDownloadContext *context, UIView *header)
     context.titleView = title;
     context.titleLabel = label;
     context.row = row;
-    context.menuIdentifier = [menu.accessibilityIdentifier copy];
-    if (changedIdentitySource) {
-        context.headerURI = artistURI([context.menuIdentifier hasPrefix:kArtistMenuPrefix]
-            ? [@"spotify:artist:" stringByAppendingString:[context.menuIdentifier substringFromIndex:kArtistMenuPrefix.length]] : nil);
-        context.uriResponder = nil;
-    }
 }
 
-static NSString *freshPageURI(UIView *page, SGNativeArtistDownloadContext *context, UIViewController **presenterOut) {
+static NSString *freshPageURI(UIView *page, UIViewController **presenterOut) {
     NSString *pageURI = nil;
     UIViewController *firstPresenter = nil;
     UIViewController *uriPresenter = nil;
     SEL selector = pageURISelector();
-
-    // Common case: the same page controller is still the first controller in the responder
-    // chain. Invoke its getter again (never reuse its URI), and fall back to the full walk if it
-    // stops yielding a valid artist URI or the chain changes.
-    if (context.uriResponder) {
-        UIResponder *firstResponder = page;
-        while (firstResponder && ![firstResponder isKindOfClass:UIViewController.class]) firstResponder = firstResponder.nextResponder;
-        if (firstResponder && firstResponder == context.uriResponder) {
-            Method method = pageURIMethodForClass(object_getClass(firstResponder));
-            if (method) {
-                id value = ((id (*)(id, SEL))objc_msgSend)(firstResponder, selector);
-                if ([value isKindOfClass:NSURL.class]) pageURI = artistURI([value absoluteString]);
-                if (pageURI) {
-                    uriPresenter = (UIViewController *)firstResponder;
-                    context.uriResponder = uriPresenter;
-                    if (presenterOut) *presenterOut = uriPresenter;
-                    return pageURI;
-                }
-            }
-        }
-    }
-
     for (UIResponder *responder = page; responder; responder = responder.nextResponder) {
         if (![responder isKindOfClass:UIViewController.class]) continue;
         UIViewController *controller = (UIViewController *)responder;
@@ -199,7 +155,6 @@ static NSString *freshPageURI(UIView *page, SGNativeArtistDownloadContext *conte
         uriPresenter = controller;
         break;
     }
-    context.uriResponder = uriPresenter;
     if (presenterOut) *presenterOut = uriPresenter ?: firstPresenter;
     return pageURI;
 }
@@ -211,24 +166,25 @@ static void setUnavailable(SGNativeArtistDownloadContext *context) {
     if (context.button.enabled) context.button.enabled = NO;
 }
 
-static void updateDownloads(UIView *header);
+static void updateDownloads(UIView *header, BOOL readPage);
 
 @implementation SGNativeArtistDownloadContext
 - (void)open {
     UIView *header = self.header;
     if (!header) return;
-    updateDownloads(header);
+    updateDownloads(header, YES);
     if (!self.button.hidden && self.button.enabled && self.uri && self.presenter) {
-        SGArtistDownloadPresenter show = downloadPresenter();
-        if (show) show(self.uri, self.name ?: @"Artist", self.presenter);
+        SGPixieShowArtistDownloads(self.uri, self.name ?: @"Artist", self.presenter);
     }
 }
 @end
 
-static void updateDownloads(UIView *header) {
-    if (!header || !SGNativeUI() || !downloadPresenter()) return;
+// `readPage` asks the page controller for its URI again. Layout passes skip that while the header's artist is the
+// same, and a tap always reads it before Pixie opens.
+static void updateDownloads(UIView *header, BOOL readPage) {
+    if (!header || !SGNativeUI() || !SGPixieCanShowArtistDownloads()) return;
     SGNativeArtistDownloadContext *context = objc_getAssociatedObject(header, &kNativeArtistDownloadContext);
-    UIView *page = creatorPageForHeader(header, context);
+    UIView *page = creatorPageForHeader(header);
     if (!page) {
         setUnavailable(context);
         if (context) context.page = nil;
@@ -247,6 +203,7 @@ static void updateDownloads(UIView *header) {
     UIView *menu = context.menu, *shuffle = context.shuffle, *row = context.row;
     NSString *menuIdentifier = menu.accessibilityIdentifier;
     if (![context.menuIdentifier isEqualToString:menuIdentifier]) {
+        readPage = YES;
         context.menuIdentifier = [menuIdentifier copy];
         context.headerURI = artistURI([menuIdentifier hasPrefix:kArtistMenuPrefix]
             ? [@"spotify:artist:" stringByAppendingString:[menuIdentifier substringFromIndex:kArtistMenuPrefix.length]] : nil);
@@ -257,18 +214,18 @@ static void updateDownloads(UIView *header) {
         return;
     }
 
-    // Read the page URI on every update, including layout passes. The view anchors and method
-    // metadata are cached, but a reused controller can change identity without changing views.
-    UIViewController *presenter = nil;
-    NSString *pageURI = freshPageURI(page, context, &presenter);
-    context.page = page;
-    context.presenter = presenter;
-
-    NSString *uri = pageURI && context.headerURI && ![pageURI isEqualToString:context.headerURI]
-        ? nil : pageURI ?: context.headerURI;
-    if (!uri || !presenter) {
-        setUnavailable(context);
-        return;
+    if (readPage || page != context.page || !context.uri || !context.presenter) {
+        UIViewController *presenter = nil;
+        NSString *pageURI = freshPageURI(page, &presenter);
+        context.page = page;
+        context.presenter = presenter;
+        // A reused header between two artists must settle before its action can run.
+        context.uri = pageURI && context.headerURI && ![pageURI isEqualToString:context.headerURI]
+            ? nil : pageURI ?: context.headerURI;
+        if (!context.uri || !presenter) {
+            setUnavailable(context);
+            return;
+        }
     }
 
     if (!context.button) {
@@ -293,8 +250,6 @@ static void updateDownloads(UIView *header) {
         context.button = button;
     }
 
-    context.uri = uri;
-    context.presenter = presenter;
     NSString *name = context.titleLabel.text;
     if (![context.name isEqualToString:name]) context.name = name;
     if (context.constraintRow != row || context.constraintMenu != menu || context.button.superview != row) {
@@ -318,11 +273,15 @@ static void updateDownloads(UIView *header) {
 
     CGRect menuFrame = [menu convertRect:menu.bounds toView:row];
     CGRect shuffleFrame = [shuffle convertRect:shuffle.bounds toView:row];
-    BOOL fits = CGRectGetWidth(menuFrame) > 0 && CGRectGetMaxX(menuFrame) + 44 <= CGRectGetMinX(shuffleFrame) + 0.5;
+    // The button follows ⋯ on its trailing side, which is the left in a right-to-left row.
+    BOOL rtl = row.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    BOOL fits = CGRectGetWidth(menuFrame) > 0 && (rtl
+        ? CGRectGetMinX(menuFrame) - 44 >= CGRectGetMaxX(shuffleFrame) - 0.5
+        : CGRectGetMaxX(menuFrame) + 44 <= CGRectGetMinX(shuffleFrame) + 0.5);
     if (context.button.hidden == fits) context.button.hidden = !fits;
     if (!context.button.enabled) context.button.enabled = YES;
 }
 
 void SGArtistUpdateDownloads(UIView *header) {
-    updateDownloads(header);
+    updateDownloads(header, NO);
 }

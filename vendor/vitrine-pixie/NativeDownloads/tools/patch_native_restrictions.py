@@ -13,7 +13,7 @@ SETTER = native_address("setter")
 CAVE = native_address("setter_cave")
 ORIGINAL = native_bytes("setter_original")
 UUID = bytes.fromhex(PROFILE["uuid"])
-MINIMUM_TRACKS = 1_000_000
+MINIMUM_TRACKS = 10_000
 # The setter accepts signed int32 seconds even though its stored field is int64.
 MINIMUM_MUSIC_DURATION_SECONDS = (1 << 31) - 1
 

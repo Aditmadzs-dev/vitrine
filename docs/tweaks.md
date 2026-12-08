@@ -48,6 +48,8 @@ padding within branch range. It stops if a required match is missing or ambiguou
 successful build do not establish that Spotify's behavior works on that version; test it on device.
 For discovered targets, queue-flag diagnostics, audio source-graph diagnostics and the test-only
 provider lookup remain unavailable until their layouts are independently verified.
+See [Pixie integration and version updates](pixie.md) for the build flow, runtime paths,
+device checks and instructions for adapting a new Spotify build.
 
 ## Layers
 

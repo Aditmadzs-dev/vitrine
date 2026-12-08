@@ -28,9 +28,10 @@ static NSString *pathIn(id value) {
     if ([string hasPrefix:@"/"]) return string;
     NSURL *url = [NSURL URLWithString:string];
     if (url.isFileURL) return url.path;
-    NSString *prefix = @"spotify:localfileimage:", *address = url.absoluteString;
-    if (![address hasPrefix:prefix]) return nil;
-    NSString *encoded = [address substringFromIndex:prefix.length];
+    // The string, not the URL: iOS 16's URLWithString: gives nil for an unescaped character.
+    NSString *prefix = @"spotify:localfileimage:";
+    if (![string hasPrefix:prefix]) return nil;
+    NSString *encoded = [string substringFromIndex:prefix.length];
     // The path is one URI component: any ':' belonging to it must be escaped.
     if (!encoded.length || [encoded containsString:@":"]) return nil;
     NSString *path = encoded.stringByRemovingPercentEncoding;

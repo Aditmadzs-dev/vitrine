@@ -27,6 +27,7 @@ from patch_export14 import header as export_header
 from patch_export15 import header as unseal_header
 from pixie_target import target_header, cache_map_header, cache_storage_header, export_layout_header
 data = Path(sys.argv[1]).read_bytes()
+assert '#define SAP_SPOTIFY_BUILD "test"' in target_header()
 for patch in (imports, restrictions, lambda x: key(x, runtime_selectable=False), trace, export):
     data, _ = patch(data)
 for header in (guard_header, key_header, trace_header, export_header, unseal_header,

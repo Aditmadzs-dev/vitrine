@@ -459,6 +459,8 @@ static BOOL indicatorOn(UIView *button, BOOL *found) {
 
 - (void)sgr_tap {
     UIView *source = self.source;
+    // Spotify's own button is off, so a tap on it would do nothing either.
+    if ([source isKindOfClass:UIControl.class] && !((UIControl *)source).enabled) return;
     if ([source.accessibilityIdentifier hasPrefix:@"Components.UI.ContextMenuButton"]) SGAlbumQueueMarkSource(source);
     SGRActivate(source);
     // The word is watched where Spotify writes it, but a button that rebuilds its content on the state it

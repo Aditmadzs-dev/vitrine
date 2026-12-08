@@ -12,13 +12,22 @@ from patch_native_restrictions import layout
 from target_patterns import scan, scan_context, scan_similar, find_import_stubs, related_candidates, setter_candidates, setter_initial_field_offsets, setter_limit_fields, reservation_fields, reservation_flag_offsets, manager_vtable_candidates, provider_candidates, request_failure_callback, request_function_candidates, cache_key_candidates, stream_key_candidates, offline_success_layout, cache_storage_profile, stream_success_layout
 
 root = Path(__file__).resolve().parents[1]
+# Check only, saving the chosen profile so a later build need not scan again.
+profile_out = None
+if sys.argv[2:3] == ["--profile-out"] and len(sys.argv) == 4:
+    profile_out = Path(sys.argv.pop())
+    sys.argv.pop()
 ipa = Path(sys.argv[1])
 with ZipFile(ipa) as archive:
     executable = next(name for name in archive.namelist()
                       if name.startswith("Payload/") and name.endswith(".app/Spotify"))
     app = executable.removesuffix("Spotify")
     archive_info = archive.read(app + "Info.plist")
-    version = plistlib.loads(archive_info)["CFBundleShortVersionString"]
+    info = plistlib.loads(archive_info)
+    version = info["CFBundleShortVersionString"]
+    build = str(info.get("CFBundleVersion", ""))
+    if not build:
+        raise SystemExit("The input IPA has no Spotify CFBundleVersion; Pixie cannot validate its target build.")
     binary = archive.read(executable)
     uuid = layout(binary)[3].hex()
 
@@ -30,13 +39,15 @@ for path in sorted((root / "targets").glob("spotify-*.json")):
 if len(matches) == 0:
     from discover_target import discover
     try:
-        candidate = discover(binary, version, plistlib.loads(archive_info)["CFBundleVersion"])
+        candidate = discover(binary, version, build)
     except ValueError as error:
         print(f"Automatic target discovery failed: {error}", file=sys.stderr)
     else:
         print("Discovered target; unavailable diagnostics: " +
               ", ".join(candidate["diagnostic_limitations"]), file=sys.stderr)
         if len(sys.argv) == 2:
+            if profile_out:
+                profile_out.write_text(json.dumps(candidate))
             print(f"discovered:{uuid}")
             raise SystemExit(0)
         with tempfile.TemporaryDirectory(prefix="pixie-target-") as directory:
@@ -160,7 +171,12 @@ if len(matches) != 1:
             formatted = ", ".join(f"{hex(a)} / {hex(b)}" for a, b in pairs[:5])
             print(f"  {first} / {second}: {formatted or 'none'}", file=sys.stderr)
     raise SystemExit("A verified target profile is required before applying Pixie.")
+selected = json.loads(matches[0].read_text())
+if str(selected.get("spotify_build", "")) != build:
+    raise SystemExit("Spotify bundle build does not match the selected Pixie target profile.")
 if len(sys.argv) == 2:
+    if profile_out:
+        profile_out.write_text(matches[0].read_text())
     print(matches[0])
 else:
     env = dict(os.environ, PIXIE_TARGET_PROFILE=str(matches[0]))

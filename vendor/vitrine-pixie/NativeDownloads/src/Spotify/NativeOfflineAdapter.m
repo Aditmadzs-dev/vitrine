@@ -124,25 +124,35 @@ static int keyModeKind(uintptr_t image) {
        memcmp(code,SAPKeyModeTrampoline,sizeof(code)))return -1;
     return 2;
 }
-static int installedKeyModeKind(void) {
+static uintptr_t matchingSpotifyImage(void) {
     uint32_t count=_dyld_image_count();
     for(uint32_t i=0;i<count;i++) {
         const char *path=_dyld_get_image_name(i);
         if(!path || strcmp(strrchr(path,'/')?strrchr(path,'/')+1:path,"Spotify"))continue;
         uintptr_t image=(uintptr_t)_dyld_get_image_header(i);
-        if(supportedImage(image))return keyModeKind(image);
+        if(supportedImage(image))return image;
     }
-    return -1;
+    return 0;
+}
+static int installedKeyModeKind(void) {
+    return keyModeKind(matchingSpotifyImage());
+}
+__attribute__((visibility("default"))) bool SAPRuntimeProfileAdmitted(void) {
+    uintptr_t image = matchingSpotifyImage();
+    NSString *version = NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"];
+    NSString *build = NSBundle.mainBundle.infoDictionary[@"CFBundleVersion"];
+    return image && [version isEqualToString:@SAP_SPOTIFY_VERSION] &&
+        [build isEqualToString:@SAP_SPOTIFY_BUILD] && keyModeKind(image) >= 0;
 }
 NSDictionary *SAPKeyRequestModeReport(void) {
     SAPInstallNativeOffline();
-    int kind=installedKeyModeKind();
+    uintptr_t image = matchingSpotifyImage();
+    int kind = keyModeKind(image);
     BOOL tracedFixedZero=NO;
-    for(unsigned i=0;i<_dyld_image_count();i++){
-        const char *p=_dyld_get_image_name(i);if(!p||strcmp(strrchr(p,'/')?strrchr(p,'/')+1:p,"Spotify"))continue;
-        uintptr_t image=(uintptr_t)_dyld_get_image_header(i);uint32_t word=0;
-        if(kind==0&&supportedImage(image)&&readMemory(image+SAPTraceRequestOffset,&word,sizeof(word)))tracedFixedZero=!memcmp(&word,SAPTraceRequestHead,sizeof(SAPTraceRequestHead));
-    }
+    uint32_t word = 0;
+    if (kind == 0 && readMemory(image + SAPTraceRequestOffset, &word, sizeof(word)))
+        tracedFixedZero = !memcmp(&word, SAPTraceRequestHead, sizeof(SAPTraceRequestHead));
+    NSDictionary *host = NSBundle.mainBundle.infoDictionary;
     void *resolved=dlsym(RTLD_DEFAULT,"SAPCurrentKeyRequestMode");
     BOOL symbolMatches=resolved==(void *)&SAPCurrentKeyRequestMode;
     Dl_info resolvedInfo={0};if(resolved)dladdr(resolved,&resolvedInfo);
@@ -152,6 +162,10 @@ NSDictionary *SAPKeyRequestModeReport(void) {
     BOOL confirmedOne=SAPModeOneConfirmed(kind,symbolMatches,configured,last,readsOne);
     BOOL restoreZero=SAPCanRestoreZero(kind,symbolMatches,configured,last,readsOne);
     return @{@"selected_mode":@(configured),@"configured_mode":@(configured),
+             @"host_version":host[@"CFBundleShortVersionString"] ?: @"",
+             @"host_bundle_build":host[@"CFBundleVersion"] ?: @"",
+             @"target_version":@SAP_SPOTIFY_VERSION,
+             @"main_image_uuid_matches_target":@(image != 0),
              @"last_selector_returned_mode":@(atomic_load_explicit(&lastSelectorMode,memory_order_relaxed)),
              @"selector_reads_mode_0":@(atomic_load_explicit(&selectorReads[0],memory_order_relaxed)),
              @"selector_reads_mode_1":@(atomic_load_explicit(&selectorReads[1],memory_order_relaxed)),

@@ -511,7 +511,7 @@ void SGRActivate(UIView *source) {
     SGForEachView(source, ^(UIView *v) {
         if (!control && [v isKindOfClass:UIControl.class]) control = (UIControl *)v;
     });
-    if (control && (!control.enabled || SGRFire(control))) return;
+    if (control && SGRFire(control)) return;
     id target = control ?: source;
     static NSMutableSet<NSString *> *logged;
     if (!logged) logged = [NSMutableSet set];

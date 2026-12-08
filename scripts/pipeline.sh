@@ -77,7 +77,10 @@ MOD_VERSION="$(cat "$ROOT/version.txt" 2>/dev/null || true)"
 OUT="${OUT:-$ROOT/out/vitrine-$MOD_VERSION.ipa}"
 echo "==> Vitrine $MOD_VERSION on Spotify $SPOTIFY_VERSION -> $OUT"
 if [ "$PIXIE" = 1 ]; then
-  python3 "$ROOT/vendor/vitrine-pixie/NativeDownloads/tools/select_target.py" "$IN" >/dev/null
+  # Checked before the long build; the injected IPA keeps this executable's UUID, so the build reuses the profile.
+  PIXIE_TOOLS="$ROOT/vendor/vitrine-pixie/NativeDownloads/tools"
+  PIXIE_PROFILE="$ROOT/out/.pixie-target.json"
+  python3 "$PIXIE_TOOLS/select_target.py" "$IN" --profile-out "$PIXIE_PROFILE" >/dev/null
 fi
 
 # The flag table is generated rather than committed, so it always matches the IPA being built: again whenever
@@ -220,8 +223,14 @@ if [ "$PIXIE" = 1 ]; then
   echo "==> applying Pixie to Spotify $SPOTIFY_VERSION"
   PIXIE_OUT="$(mktemp "${OUT}.pixie.XXXXXXXX")"
   rm -f "$PIXIE_OUT"
-  python3 "$ROOT/vendor/vitrine-pixie/NativeDownloads/tools/select_target.py" "$OUT" --output "$PIXIE_OUT"
+  if ! PIXIE_TARGET_PROFILE="$PIXIE_PROFILE" python3 "$PIXIE_TOOLS/build_vitrine_9190.py" "$OUT" --output "$PIXIE_OUT"; then
+    # The IPA without Pixie would carry the name asked for one with it.
+    rm -f "$PIXIE_OUT" "$OUT" "$PIXIE_PROFILE"
+    echo "Pixie could not be applied; no IPA was written" >&2
+    exit 1
+  fi
   mv -f "$PIXIE_OUT" "$OUT"
+  rm -f "$PIXIE_PROFILE"
 fi
 echo "==> done: $OUT"
 [ "$INSTALL" = 1 ] && exec "$ROOT/scripts/install.sh" "$OUT"

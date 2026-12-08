@@ -738,7 +738,9 @@ static SGRHeaderInfo *applyInfo(UIView *header, UIView *page, NSString **artist,
     // A show has none of those. Its row is settings, Follow and the new episodes bell, which were blanked with the
     // rest and left the page with no way to follow it: Follow takes the capsule, its word Spotify's, and the bell
     // says on or off by being selected. Explore, the video feed's door, is left out.
-    UIView *follow = add || download ? nil : SGRFindByIdentifier(header, @"Curation.FollowButtonElementKit.FollowButton", &kFollowKey);
+    // Only the granular button rules a show out, as before; a plain one is matched for the album row alone.
+    BOOL granular = [download.accessibilityIdentifier hasPrefix:@"DownloadButton.Granular"];
+    UIView *follow = add || granular ? nil : SGRFindByIdentifier(header, @"Curation.FollowButtonElementKit.FollowButton", &kFollowKey);
     // The template serves playlists and episodes too: only a show's row has the bell or settings beside Follow.
     UIView *bell = follow ? SGRFindByIdentifier(header, @"Components.UI.NotificationButton", &kBellKey) : nil;
     UIView *settings = follow ? SGRFindByIdentifier(header, @"SettingsButton", &kSettingsKey) : nil;
