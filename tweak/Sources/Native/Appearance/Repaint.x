@@ -15,8 +15,7 @@ __weak UIView *sg_npvBackdropRoot = nil;
     }
     UIView *cardRoot = sg_lyricsCardRoot, *pageRoot = sg_lyricsPageRoot, *homeRoot = sg_homeRoot, *npvRoot = sg_npvBackdropRoot;
     // Home takes only the base surface away, so for any other color Home is not looked for, and with Home alone no walk.
-    BOOL base = SGIsBaseSurface(color);
-    if (!base) homeRoot = nil;
+    if (homeRoot && !SGIsBaseSurface(color)) homeRoot = nil;
     if (cardRoot || pageRoot || homeRoot || npvRoot) {
         UIView *view = (UIView *)self.delegate;
         if ([view isKindOfClass:UIView.class] && view.layer == self && !SGKeepsColor(view)) {
