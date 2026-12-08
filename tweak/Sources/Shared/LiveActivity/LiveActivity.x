@@ -299,14 +299,9 @@ static void readArtwork(SPTPlayerState *state, NSString *trackID) {
 static NSString *queueMark(SPTPlayerState *state) {
     if (SGInt(SGKeyLiveActivityView, SGLiveActivityLyrics) == SGLiveActivityLyrics) return @"";
     NSMutableString *mark = [NSMutableString stringWithFormat:@"%ld", (long)repeatModeOf(state.options)];
-    NSUInteger shown = 0;
-    id future = [state respondsToSelector:@selector(future)] ? state.future : nil;
-    for (id track in [future isKindOfClass:NSArray.class] ? future : @[]) {
-        if (shown == MAX(kUpNextQueue, kUpNextPanel)) break;
-        if (![track isKindOfClass:objc_getClass("SPTPlayerTrack")] || ![(SPTPlayerTrack *)track trackTitle].length || !uriOf(track)) continue;
-        [mark appendFormat:@"\n%@", uriOf(track)];
-        shown++;
-    }
+    NSArray<SPTPlayerTrack *> *tracks = upNext(state);
+    for (NSUInteger i = 0; i < MIN(tracks.count, (NSUInteger)MAX(kUpNextQueue, kUpNextPanel)); i++)
+        [mark appendFormat:@"\n%@", uriOf(tracks[i])];
     return mark;
 }
 
@@ -587,18 +582,15 @@ API_AVAILABLE(ios(17.0))
         tickSoon();
         return;
     }
-    // Buffering, the song stands still and every report strays: the tick when it plays again is enough.
-    static BOOL reportsBuffering, asked;
-    if (!asked) {
-        asked = YES;
-        reportsBuffering = [state respondsToSelector:NSSelectorFromString(@"isBuffering")];
-    }
-    if (sg_armedMs < 0 || (reportsBuffering && [[state valueForKey:@"isBuffering"] boolValue])) return;
+    if (sg_armedMs < 0) return;
     double expected = sg_armedMs + (state.isPaused ? 0 : (CFAbsoluteTimeGetCurrent() - sg_armedAt) * 1000 * sg_armedSpeed);
     // As SGKaraokePositionMs reads it, from the state reported.
     double position = (state.isPaused ? state.positionAsOfTimestamp : state.position) * 1000;
     double speed = state.playbackSpeed > 0 ? state.playbackSpeed : 1;
-    if (speed != sg_armedSpeed || fabs(position - expected) > 500) tickSoon();
+    if (speed == sg_armedSpeed && fabs(position - expected) <= 500) return;
+    // Buffering, the song stands still and every report strays: the tick when it plays again is enough.
+    if ([state respondsToSelector:@selector(isBuffering)] && state.isBuffering) return;
+    tickSoon();
 }
 @end
 
