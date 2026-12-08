@@ -1,7 +1,8 @@
-// Polls the player and sends the activity a new state only when what its view shows changes: the
-// lyrics' line, what is up next, the control menu's tab, track, shuffle, repeat or sleep timer, or a
-// pause. The view is read on every tick, so picking another one shows within a tick. Spotify keeps
-// playing in the background, so the timer keeps running there too. The sleep timer is
+// Sends the activity a new state only when what its view shows changes: the lyrics' line, what is up
+// next, the control menu's tab, track, shuffle, repeat or sleep timer, or a pause. A tick runs at each
+// player change and seek, and a one-shot timer wakes it at the next lyric line, when a resend is due, and
+// once a second while the app is in front (so a setting picked shows within a second). Spotify keeps
+// playing in the background, where nothing but the line, the resend and the cover needs a wake. The sleep timer is
 // Shared/Player/SleepTimer's, which keeps its own time; the card only sets it and shows it.
 // The activity is started only while the app is in front, the one place ActivityKit allows it.
 //
@@ -18,6 +19,7 @@
 #import "Shared/Lyrics/Lyrics.h"
 #import "Shared/HeadGestures/HeadGestures.h"
 #import "Shared/Sing/Sing.h"
+#import "Shared/LyricsTranslation/LyricsTranslation.h"
 #import "LiveActivity.h"
 
 API_AVAILABLE(ios(17.0))
@@ -44,12 +46,9 @@ typedef NS_ENUM(NSInteger, SGLiveActivityTab) {
     SGLiveActivityTabTimer,
 };
 
-static const NSTimeInterval kTick = 0.25;
-// Paused, or in a view without lyrics, the only thing on the card that moves by itself is the sleep timer
-// (the bar runs from its dates), and a slower tick shows
-// its end well within the second the card shows. Four ticks a second for a still card is a wake up
-// eighty times a minute for a picture that does not change.
-static const NSTimeInterval kPausedTick = 1;
+// The longest wait in front, and while the cover is not read yet. Polling the lyrics four times a second
+// woke a locked phone 240 times a minute; the line now wakes it only when it turns over.
+static const NSTimeInterval kLooseTick = 1;
 // Past a line's sung end by this much, with the next line at least this far off, the line gives way to a note.
 static const NSInteger kBreakMs = 4000;
 // Seconds between attempts to start one, so a refused request (activities turned off) is not retried every tick.
@@ -82,8 +81,14 @@ static const double kTintLuminance = 0.04;
 // (0.48 + 0.05) / (0.04 + 0.05).
 static const double kAccentLuminance = 0.48;
 
+// Non-nil while the activity is on: every tick arms the next one-shot.
 static NSTimer *sg_timer;
-static NSTimeInterval sg_tickEvery;
+// Song ms until the lyrics' line can next change, as the last tick's lyricsLine found it; -1 for none.
+static NSInteger sg_changeMs = -1;
+// Where the song was, how fast it went and when, as the timer was armed: a report that strays from it is a seek.
+static NSInteger sg_armedMs = -1;
+static double sg_armedSpeed;
+static CFAbsoluteTime sg_armedAt;
 static NSString *sg_shown;
 static NSArray *sg_shownFields;   // the fields sg_shown was built from, as read
 static NSString *sg_missingLyrics;
@@ -105,19 +110,11 @@ static BOOL heldBack(void) {
         && UIApplication.sharedApplication.applicationState != UIApplicationStateActive;
 }
 
-// An NSTimer cannot be asked to change pace, so changing it is putting one down and another up.
-static void startTimer(NSTimeInterval every) API_AVAILABLE(ios(17.0)) {
-    [sg_timer invalidate];
-    sg_tickEvery = every;
-    sg_timer = [NSTimer timerWithTimeInterval:every repeats:YES block:^(NSTimer *t) { tick(); }];
-    [NSRunLoop.mainRunLoop addTimer:sg_timer forMode:NSRunLoopCommonModes];
-}
-
 // Sends `shown`, what the activity is to show as one string, unless it is showing that already and was
 // sent within kRefresh; starts the activity when there is none and the app is in front.
 static void send(NSString *shown, NSArray *fields, void (^show)(void)) API_AVAILABLE(ios(17.0)) {
     // ActivityKit is asked only when there is something to send: each question is a round trip to the system,
-    // and this runs four times a second. An activity ended from outside is started again within kRefresh.
+    // and this runs at every tick. An activity ended from outside is started again within kRefresh.
     if ([shown isEqualToString:sg_shown] && -sg_lastSent.timeIntervalSinceNow < kRefresh) return;
     if (heldBack()) return;
     sg_noneAt = nil;
@@ -194,6 +191,8 @@ static NSString *lyricsLine(NSString *trackID, NSString **next, NSString **trans
     if (position >= 0) position -= SGKaraokeDelayMs();
     // With two voices at once, the one that came in first, and the one singing over it as the next.
     NSInteger index = SGKaraokeLeadLine(lines, position);
+    // Only the lyrics follow the song line by line, and only while it plays; the bar runs by itself from its dates.
+    if (lines && position >= 0 && !SGPlayerState().isPaused) sg_changeMs = SGKaraokeMsToChange(lines, position, -1);
     BOOL replace = SGFlag(SGKeyLyricsRomanised, NO) && SGFlag(SGKeyLyricsRomanisedReplace, NO);
     BOOL japanese = replace && SGLyricsLooksJapanese(lines);
     if (index + 1 < (NSInteger)lines.count) {
@@ -292,7 +291,62 @@ static void readArtwork(SPTPlayerState *state, NSString *trackID) {
     if (logged++ < 6) SGLog(@"live activity: cover of %@, %lu bytes", trackID, (unsigned long)sg_cover.length);
 }
 
+// Seconds from now until `since` is kRefresh old, a moment past so send() sees it due; once overdue, kRefresh,
+// as a send that keeps not happening (no card in the background, no track yet) would otherwise wake again and again.
+static NSTimeInterval untilRefresh(NSDate *since) {
+    if (!since) return kRefresh;
+    NSTimeInterval wait = kRefresh + since.timeIntervalSinceNow + 0.1;
+    return wait > 0 ? wait : kRefresh;
+}
+
+// Whether the cover is still to be read for the track playing: looked for each kLooseTick, for kStartRetry at most a
+// track, so a track whose cover never comes (no artwork, no track ID) does not keep waking the phone.
+static BOOL awaitingCover(void) {
+    static NSString *track;
+    static CFAbsoluteTime since;
+    NSString *playing = SGKaraokePlayingTrack();
+    if (playing == sg_artTrack || [playing isEqualToString:sg_artTrack]) return NO;
+    if (!(playing == track || [playing isEqualToString:track])) {
+        track = playing;
+        since = CFAbsoluteTimeGetCurrent();
+    }
+    return CFAbsoluteTimeGetCurrent() - since < kStartRetry;
+}
+
+// The next tick: at the lyrics' next change, when a resend or the end of heldBack is due, at the sleep timer's end,
+// and within kLooseTick while the app is in front or the cover is awaited.
+static void arm(void) API_AVAILABLE(ios(17.0)) {
+    SPTPlayerState *state = SGPlayerState();
+    double speed = state.playbackSpeed > 0 ? state.playbackSpeed : 1;
+    NSTimeInterval wait = MIN(untilRefresh(sg_lastSent), sg_noneAt ? untilRefresh(sg_noneAt) : kRefresh);
+    NSTimeInterval sleepIn = SGSleepTimerEnd().timeIntervalSinceNow;
+    if (sleepIn > 0) wait = MIN(wait, sleepIn + 0.5);
+    BOOL front = UIApplication.sharedApplication.applicationState == UIApplicationStateActive;
+    if (front || awaitingCover()) wait = MIN(wait, kLooseTick);
+    // A ms on, past the truncation of the position; the line is the one wake that has to be on time.
+    NSTimeInterval line = sg_changeMs > 0 ? (sg_changeMs + 1) / 1000.0 / speed : -1;
+    BOOL exact = line > 0 && line < wait;
+    if (exact) wait = line;
+    sg_armedMs = SGKaraokePositionMs();
+    sg_armedSpeed = state.playbackSpeed;
+    sg_armedAt = CFAbsoluteTimeGetCurrent();
+    [sg_timer invalidate];
+    sg_timer = [NSTimer timerWithTimeInterval:wait repeats:NO block:^(NSTimer *t) { tick(); }];
+    sg_timer.tolerance = exact ? 0.05 : wait / 10;
+    [NSRunLoop.mainRunLoop addTimer:sg_timer forMode:NSRunLoopCommonModes];
+}
+
+static void update(void) API_AVAILABLE(ios(17.0));
+
+// Off (no timer), nothing is worked out or armed.
 static void tick(void) API_AVAILABLE(ios(17.0)) {
+    if (!sg_timer) return;
+    sg_changeMs = -1;
+    update();
+    arm();
+}
+
+static void update(void) API_AVAILABLE(ios(17.0)) {
     id<SPTPlayer> player = SGKaraokePlayer();
     SPTPlayerState *state = player.state;
     SPTPlayerTrack *track = state.track;
@@ -301,9 +355,6 @@ static void tick(void) API_AVAILABLE(ios(17.0)) {
 
     NSInteger view = SGInt(SGKeyLiveActivityView, SGLiveActivityLyrics);
     BOOL paused = state.isPaused;
-    // Only the lyrics follow the song line by line; the other views' bar runs by itself from its dates.
-    NSTimeInterval every = paused || view != SGLiveActivityLyrics ? kPausedTick : kTick;
-    if (sg_timer && sg_tickEvery != every) startTimer(every);
     // send() would send nothing yet, so nothing is worked out for it.
     // The lyrics are still asked for, so they are there when it sends again.
     if (heldBack()) {
@@ -498,6 +549,26 @@ static void runShortcut(NSString *action, NSMutableDictionary *reply) API_AVAILA
     SGLog(@"shortcut: %@ -> %@", action, reply);
 }
 
+API_AVAILABLE(ios(17.0))
+@interface SGLiveActivityWatcher : NSObject <SGPlayerStateObserver>
+@end
+
+@implementation SGLiveActivityWatcher
+// A new track, a pause or play, the queue's shuffle: sent at once rather than at the next wake.
+- (void)playerStateDidChange:(SPTPlayerState *)state {
+    tick();
+}
+// A seek, or a new speed, moves the lyrics' next change; a report where the song is where it was headed does not.
+- (void)playerStateDidReport:(SPTPlayerState *)state {
+    if (!sg_timer || sg_armedMs < 0) return;
+    double speed = sg_armedSpeed > 0 ? sg_armedSpeed : 1;
+    double expected = sg_armedMs + (state.isPaused ? 0 : (CFAbsoluteTimeGetCurrent() - sg_armedAt) * 1000 * speed);
+    // As SGKaraokePositionMs reads it, from the state reported.
+    double position = (state.isPaused ? state.positionAsOfTimestamp : state.position) * 1000;
+    if (state.playbackSpeed != sg_armedSpeed || fabs(position - expected) > 500) tick();
+}
+@end
+
 void SGSetLiveActivityEnabled(BOOL on) {
     if (@available(iOS 17.0, *)) {
         [sg_timer invalidate];
@@ -514,7 +585,17 @@ void SGSetLiveActivityEnabled(BOOL on) {
         }
         static dispatch_once_t observing;
         dispatch_once(&observing, ^{
+            static SGLiveActivityWatcher *watcher;
+            watcher = [SGLiveActivityWatcher new];
+            SGAddPlayerStateObserver(watcher);
             NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+            // Lines or a translation come in between wakes: shown at once. Translations post from other threads.
+            [center addObserverForName:SGKaraokeLinesKeptNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+                dispatch_async(dispatch_get_main_queue(), ^{ tick(); });
+            }];
+            [center addObserverForName:SGLyricsTranslationsDidChangeNotification object:nil queue:nil usingBlock:^(NSNotification *note) {
+                dispatch_async(dispatch_get_main_queue(), ^{ tick(); });
+            }];
             // The card's intents post from a background thread. With a queue, the post would wait for main, which
             // waits on Spotify's core at a launch in the background: no queue, and on to main without waiting.
             [center addObserverForName:@"SGLiveActivityPlay" object:nil queue:nil usingBlock:^(NSNotification *note) {
@@ -540,7 +621,7 @@ void SGSetLiveActivityEnabled(BOOL on) {
                 [SGLiveActivityBridge endBeforeExit];
             }];
         });
-        startTimer(kTick);
+        arm();
         SGLog(@"live activity: on");
     }
 }
