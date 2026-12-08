@@ -20,12 +20,12 @@ static BOOL entityURI(NSString *uri, NSString *kind) {
 }
 
 static NSArray<NSString *> *tracksIn(NSArray *values) {
-    NSMutableArray *tracks = [NSMutableArray array];
+    NSMutableOrderedSet *tracks = [NSMutableOrderedSet orderedSet];
     for (id value in values) {
         NSString *text = [value respondsToSelector:@selector(absoluteString)] ? [value absoluteString] : value;
-        if (entityURI(text, @"track") && ![tracks containsObject:text]) [tracks addObject:text];
+        if (entityURI(text, @"track")) [tracks addObject:text];
     }
-    return tracks;
+    return tracks.array;
 }
 
 // An album's or playlist's tracks, read from Spotify; nil for any other URI. Main queue.

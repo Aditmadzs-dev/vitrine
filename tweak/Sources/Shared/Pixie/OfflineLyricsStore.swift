@@ -14,7 +14,7 @@ import UIKit
 public final class SGOfflineLyricsStore: NSObject {
     private static let queue = DispatchQueue(label: "Vitrine.OfflineLyrics")
     // Both made on `queue`, on the first write, never at launch: opening the database can wait for Spotify's lock.
-    private static var codec: Result<Codec, Error>?
+    private static var codec: Codec?
     private static var database: Database?
 
     private struct Failure: Error, CustomStringConvertible {
@@ -27,8 +27,10 @@ public final class SGOfflineLyricsStore: NSObject {
                                   provider: String, done: @escaping (String?) -> Void) {
         queue.async {
             do {
-                if codec == nil { codec = Result { try Codec() } }
-                let entity = try codec!.get().encode(uri: "spotify:track:" + trackID, texts: texts,
+                // Kept only once built: Spotify's types may not be loadable yet on the first try.
+                let built = try codec ?? Codec()
+                codec = built
+                let entity = try built.encode(uri: "spotify:track:" + trackID, texts: texts,
                                                     starts: starts.map(\.int64Value), synced: synced, provider: provider)
                 try openDatabase().save("spotify:track:" + trackID, entity)
                 done(nil)
@@ -161,7 +163,7 @@ public final class SGOfflineLyricsStore: NSObject {
             }
             db = connection
             // Our writes wait for Spotify's instead of failing at once. In WAL mode Spotify's reads never wait for
-            // our commits; Eevee saw tracks read as having no lyrics during a commit in the default mode.
+            // our commits; in the default mode a track read during a commit showed as having no lyrics.
             sqlite3_busy_timeout(db, 2000)
             try execute("PRAGMA journal_mode=WAL")
             try execute("CREATE TABLE IF NOT EXISTS lyrics_entities (track_uri TEXT NOT NULL PRIMARY KEY, entity_data BLOB NOT NULL)")
