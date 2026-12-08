@@ -87,6 +87,17 @@ static BOOL inStrip(UIView *view, UIView *root) {
     return NO;
 }
 
+// SGForEachView over `view`, leaving out each strip under `root` and what is in it, the views inStrip(v, root) says
+// yes to, without asking that of every view on the way up. A YES from `fn` ends the walk.
+static BOOL eachOutsideStrip(UIView *view, UIView *root, BOOL (^fn)(UIView *view)) {
+    if (view != root && isStrip(view)) return NO;
+    if (fn(view)) return YES;
+    for (UIView *sub in view.subviews) {
+        if (eachOutsideStrip(sub, root, fn)) return YES;
+    }
+    return NO;
+}
+
 static UIView *stripIn(UIView *root) {
     __block UIView *strip = nil;
     SGFirstView(root, ^BOOL(UIView *v) { if (isStrip(v)) strip = v; return strip != nil; });
@@ -120,12 +131,12 @@ static void stripBar(UIView *view) {
 // is not a button), never anything in the strip. Nil when neither is there.
 static UIView *trackMarker(UIView *bar) {
     __block UIView *info = nil, *artwork = nil;
-    SGForEachView(bar, ^(UIView *v) {
-        if (info || inStrip(v, bar)) return;
+    eachOutsideStrip(bar, bar, ^BOOL(UIView *v) {
         if (SGClassNamed(v.class, @"InformationContainer")) info = v;
         CGSize size = v.bounds.size;
         BOOL square = size.width >= 36 && size.width <= 48 && fabs(size.width - size.height) < 1;
         if (!artwork && square && ![v isKindOfClass:UIControl.class]) artwork = v;
+        return info != nil;
     });
     return info ?: artwork;
 }
@@ -157,13 +168,14 @@ static UIView *chooseCard(UIView *bar, UIView *marker) {
 // Fallback when nothing is painted: the box around artwork, text and the small buttons.
 static CGRect contentBounds(UIView *bar, UIView *target) {
     __block CGRect box = CGRectNull;
-    SGForEachView(bar, ^(UIView *v) {
-        if (v.hidden || v.alpha == 0 || inStrip(v, bar)) return;
+    eachOutsideStrip(bar, bar, ^BOOL(UIView *v) {
+        if (v.hidden || v.alpha == 0) return NO;
         CGFloat width = v.bounds.size.width;
         BOOL content = ([v isKindOfClass:UIImageView.class] && width >= 20 && width <= 120)
             || [v isKindOfClass:UILabel.class]
             || ([v isKindOfClass:UIControl.class] && width <= 100);
         if (content) box = CGRectUnion(box, SGFrameIn(v, target));
+        return NO;
     });
     return CGRectIsNull(box) ? box : CGRectInset(box, -10, -8);
 }
@@ -174,14 +186,13 @@ static void roundView(UIView *view, CGFloat radius) {
 }
 
 static void restyleCardContent(UIView *card) {
-    SGForEachView(card, ^(UIView *v) {
-        if (inStrip(v, card)) return;
+    eachOutsideStrip(card, card, ^BOOL(UIView *v) {
         CGSize size = v.bounds.size;
         BOOL square = size.width >= 36 && size.width <= 48 && fabs(size.width - size.height) < 1;
-        if (!square || v.layer.cornerRadius <= 0) return;
+        if (!square || v.layer.cornerRadius <= 0) return NO;
         if (v.layer.cornerRadius >= size.width / 2) {
             if (!sg_cardArtwork) sg_cardArtwork = v;
-            return;
+            return NO;
         }
         UIView *outer = v;
         for (UIView *u = v; u && u != card && CGSizeEqualToSize(u.bounds.size, size); u = u.superview) {
@@ -190,13 +201,15 @@ static void restyleCardContent(UIView *card) {
             outer = u;
         }
         sg_cardArtwork = outer;
+        return NO;
     });
     __block UIView *progress = sg_progress;
     if (![progress isDescendantOfView:card]) {
         progress = nil;
-        SGForEachView(card, ^(UIView *v) {
+        eachOutsideStrip(card, card, ^BOOL(UIView *v) {
             CGRect f = v.frame;
-            if (!progress && !inStrip(v, card) && f.size.height <= 3 && f.size.width >= 200 && v.superview.bounds.size.height >= 40) progress = v;
+            if (f.size.height <= 3 && f.size.width >= 200 && v.superview.bounds.size.height >= 40) progress = v;
+            return progress != nil;
         });
         sg_progress = progress;
     }
