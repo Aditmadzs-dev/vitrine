@@ -662,7 +662,35 @@ def offline_success_layout(data, success):
     if target_start < offset or target_start + 0x3c > offset + size:
         raise ValueError("Success callback target outside executable text")
     target_code = data[target_start:target_start + 0x3c]
-    if target_code[:28] != bytes.fromhex("f44fbea9fd7b01a9fd430091e20301aaf30300aa282040b91f090071"):
+    prefix = bytes.fromhex("f44fbea9fd7b01a9fd430091")
+    suffix = bytes.fromhex("f30300aa282040b91f090071")
+    if target_code[:12] != prefix or target_code[16:28] != suffix:
+        raise ValueError("Success callback target entry changed")
+    if target_code[12:16] == bytes.fromhex("e30301aa"):
+        guard = target_code[0x24:0x38]
+        words = struct.unpack("<5I", guard)
+        if (words[0] != 0xf9400e60 or words[1] & 0xfc000000 != 0x94000000
+                or words[2:] != (0xf9400929, 0x91001102, 0xd63f0120)):
+            raise ValueError("Success callback outlined descriptor access changed")
+        displacement = words[1] & 0x03ffffff
+        if displacement & 0x02000000:
+            displacement -= 0x04000000
+        helper = target + 0x28 + 4 * displacement
+        helper_start = offset + helper - vm
+        if helper_start < offset or helper_start + 16 > offset + size:
+            raise ValueError("Success callback helper outside executable text")
+        helper_code = data[helper_start:helper_start + 16]
+        hw = struct.unpack("<4I", helper_code)
+        if (hw[0] != 0xf9401661 or hw[1] & 0xffc003ff != 0xf9400268
+                or hw[2:] != (0xf9400009, 0xd65f03c0)):
+            raise ValueError("Success callback helper layout changed")
+        return {
+            "owner_descriptor": hex(((hw[1] >> 10) & 0xfff) * 8),
+            "guard0": {"offset": hex(success - vm + 0x10), "bytes": code[0x10:0x38].hex()},
+            "guard1": {"offset": hex(target - vm + 0x24), "bytes": guard.hex()},
+            "helper_guard": {"offset": hex(helper - vm), "bytes": helper_code.hex()},
+        }
+    if target_code[12:16] != bytes.fromhex("e20301aa"):
         raise ValueError("Success callback target entry changed")
     guard = target_code[0x24:0x3c]
     words = struct.unpack("<6I", guard)

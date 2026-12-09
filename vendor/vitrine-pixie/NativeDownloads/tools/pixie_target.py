@@ -106,6 +106,15 @@ def export_layout_header():
         values = ",".join(f"0x{value:02x}" for value in code)
         lines.append(f"static const uintptr_t SAPExportLayoutOffset{index}=UINT64_C({guard['offset']});")
         lines.append(f"static const uint8_t SAPExportLayoutCode{index}[]={{{values}}};")
+    helper = PROFILE['export_layout'].get('helper_guard')
+    lines.append(f"#define SAP_EXPORT_LAYOUT_HAS_HELPER {int(helper is not None)}")
+    if helper is not None:
+        code = bytes.fromhex(helper['bytes'])
+        if not code or len(code) > 40:
+            raise ValueError('Invalid export layout helper guard')
+        values = ','.join(f'0x{value:02x}' for value in code)
+        lines.append(f"static const uintptr_t SAPExportLayoutHelperOffset=UINT64_C({helper['offset']});")
+        lines.append(f"static const uint8_t SAPExportLayoutHelperCode[]={{{values}}};")
     return "\n".join(lines) + "\n"
 
 

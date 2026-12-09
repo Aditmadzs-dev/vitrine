@@ -60,7 +60,9 @@ profile: the addresses and data layouts for one Spotify build, which is identifi
 its `CFBundleVersion` and the UUID of its executable. Before compiling, the pipeline runs
 `tools/select_target.py`. That script takes a checked-in profile from `targets/` when one matches the
 IPA. Otherwise it runs `tools/discover_target.py`, which finds the addresses in the input executable
-by instruction patterns and by how functions and data layouts relate. Discovery also picks unused
+by instruction patterns and by how functions and data layouts relate. The offline success callback
+accepts both a direct field access and the outlined helper found in 9.2.6; the call and helper bytes
+are checked at runtime. Discovery also picks unused
 bytes within branch range for Pixie's added code, and records the build number. If any match is
 missing or ambiguous, the build stops with an error and writes no IPA. The binary patch scripts
 (`tools/patch_*.py`) check the expected instructions and UUID before they write, and the builder,
@@ -210,13 +212,15 @@ the lyrics page should show gray. Status: patched and built on Spotify 9.2.4 on 
 
    ```sh
    python3 vendor/vitrine-pixie/NativeDownloads/tools/test.py --fixture offline_config --fixture track_download --fixture download_compatibility --fixture native_setup_status
-   python3 vendor/vitrine-pixie/NativeDownloads/tests/discovered_targets.py /path/to/Spotify /path/to/another/Spotify
+   python3 vendor/vitrine-pixie/NativeDownloads/tests/offline_success_layout.py
+   python3 vendor/vitrine-pixie/NativeDownloads/tests/discovered_targets.py /path/to/9.2.2/Spotify /path/to/9.2.4/Spotify /path/to/9.2.6/Spotify
    ```
 
    The first runs some of the test programs in `tests/`; leave out `--fixture` to run all of them.
    Many write to the system temporary folder, so a sandbox that blocks it makes them fail. The
    second takes one or more unmodified `Spotify` executables from decrypted IPAs. It checks
-   discovery, the patches and the generated headers, but does not run the app. Add a test in
+   discovery, the patches and the generated headers, but does not run the app. The 9.2.6 argument is
+   optional; its offline lyrics patch is checked only if a match exists. Add a test in
    `tests/` for any new pattern or layout.
 4. Build, sign and install the IPA. On the phone, check that Pixie reports the right version and
    build, that the account attributes are rewritten (the `[spotifyglass]` lines of `make log`), and
