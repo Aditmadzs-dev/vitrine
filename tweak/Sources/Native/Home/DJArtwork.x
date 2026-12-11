@@ -66,12 +66,8 @@ static void SGDJDraw(UIView *holder) {
         [SGDJHolders addObject:holder];
         objc_setAssociatedObject(holder, &SGDJRegisteredHolderKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    // The file is read once: it is written only after SGDJCover is set, so a later read could find nothing new.
-    static BOOL readDisk;
-    if (!SGDJCover && !readDisk) {
-        readDisk = YES;
-        SGDJCover = [UIImage imageWithContentsOfFile:SGDJCoverPath()];
-    }
+    // Read the file only before the first download: it is written only after SGDJCover is set, so a later read finds nothing new.
+    if (!SGDJCover && !SGDJAsked) SGDJCover = [UIImage imageWithContentsOfFile:SGDJCoverPath()];
     if (!SGDJCover) {
         SGDJLoad();
 

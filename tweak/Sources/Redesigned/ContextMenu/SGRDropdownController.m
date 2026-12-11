@@ -840,8 +840,9 @@ static CGFloat contentHeight(UIMenu *menu, BOOL withHeader) {
 
         CGFloat outline = 1-morphSmooth(lens/0.55);
         if (self.layer.borderWidth != 1.0) self.layer.borderWidth = 1.0;
-        UIColor *border = [UIColor colorWithWhite:1 alpha:0.22*outline];
-        if (!CGColorEqualToColor(self.layer.borderColor, border.CGColor)) self.layer.borderColor = border.CGColor;
+        // The border is always white, so its alpha alone tells whether it changed.
+        CGFloat borderAlpha = 0.22*outline;
+        if (CGColorGetAlpha(self.layer.borderColor) != borderAlpha) self.layer.borderColor = [UIColor colorWithWhite:1 alpha:borderAlpha].CGColor;
 
         if (lens > 0.01) {
             if (!self.morphEdgeFilm) {

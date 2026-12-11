@@ -35,7 +35,7 @@ static BOOL isPlayerCard(UIView *content) {
     static NSMutableSet *logged;
     if (!logged) logged = [NSMutableSet set];
     UIView *root = content.subviews.firstObject.subviews.firstObject;
-    id kind = root ? (id)root.class : NSNull.null;
+    id kind = (id)root.class ?: NSNull.null;
     if (![logged containsObject:kind]) {
         [logged addObject:kind];
         SGLog(@"redesign player: collapsed card root %@ (%lu kinds so far)", root ? NSStringFromClass(root.class) : @"nothing yet", (unsigned long)logged.count);
