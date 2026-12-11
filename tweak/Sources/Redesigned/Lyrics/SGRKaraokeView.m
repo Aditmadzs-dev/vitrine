@@ -72,7 +72,6 @@ static const CFTimeInterval kWakeLead = 0.5;
 // How long a sung line's words still rise and glow after it is sung out, in the song's ms (KaraokeLines.m's
 // floatAt: and glowAt:); a long line's last word rises on for an eighth of the line's length past its end.
 static const NSInteger kSettleMs = 1000;
-static const BOOL kSGTempOldStir = NO;   // SGTEMP: YES restores the stir on every position change, to compare
 
 // How many line views are made in one frame: the rest follow on the next, nearest the sung line first.
 static const NSUInteger kLinesPerFrame = 4;
@@ -269,10 +268,6 @@ typedef struct {
     CFTimeInterval _sampleEpoch;
     NSDictionary<NSNumber *, NSArray<SGLyricsMeaning *> *> *_meanings;   // Genius's, by line
     NSUInteger _meaningsAsked;
-    NSUInteger _sgtTicks, _sgtPolls, _sgtStirs, _sgtWakes, _sgtCalms, _sgtLines, _sgtWords, _sgtPollLit;   // SGTEMP
-    double _sgtLateLine, _sgtLateWord;   // SGTEMP: the most ms the link lit a line or word after its start, seeks left out
-    CFTimeInterval _sgtSince;   // SGTEMP
-    BOOL _sgtLink;   // SGTEMP: whether the tick running came from the link, not the poll
 }
 
 - (instancetype)initWithFrame:(CGRect)frame {
@@ -613,14 +608,14 @@ typedef struct {
 
 // The frame being drawn, or now while the link is paused.
 - (CFTimeInterval)frameTime {
-    return _link && !_link.paused ? _link.targetTimestamp : CACurrentMediaTime();
+    // A link just stirred still gives the frame before it paused until it fires again, so never a time gone by.
+    return _link && !_link.paused ? MAX(_link.targetTimestamp, CACurrentMediaTime()) : CACurrentMediaTime();
 }
 
 // Nothing on the page moves: the link is paused rather than slowed, because a link asking for a low rate,
 // even uncapped, holds the player's 120 Hz animations back (see scheduleLink). A timer, which asks the display
 // for nothing, still watches the track, its lines and the clock a few times a second.
 - (void)calmDown {
-    _sgtCalms++;   // SGTEMP
     _link.paused = YES;
     __weak typeof(self) weakSelf = self;
     _poll = [NSTimer timerWithTimeInterval:0.2 repeats:YES block:^(NSTimer *timer) { [weakSelf tick]; }];
@@ -631,9 +626,7 @@ typedef struct {
 // Something is about to move: the link back at the display's rate before its next frame.
 - (void)stir {
     _stirredAt = CACurrentMediaTime();
-    _sgtStirs++;   // SGTEMP
     if (!_link.paused) return;
-    _sgtWakes++;   // SGTEMP
     [_poll invalidate];
     _poll = nil;
     _link.paused = NO;
@@ -648,9 +641,7 @@ typedef struct {
 // of the clock. A report that leaves it where it was, or where it was running to, lets the link stay calm. With
 // nothing placed yet there is nothing to move: the poll picks the lines up, and placing them stirs.
 - (void)playerStateDidReport:(SPTPlayerState *)state {
-    if (_plain) return;
-    if (kSGTempOldStir) { [self sgtempOldReport:state]; return; }   // SGTEMP
-    if (!_tops) return;
+    if (_plain || !_tops) return;
     // The player's position less the Delay, as positionMs reads it, from the state reported.
     NSInteger ms = _sample ? [self positionMs]
                            : (NSInteger)((state.isPaused ? state.positionAsOfTimestamp : state.position) * 1000) - SGKaraokeDelayMs();
@@ -659,11 +650,6 @@ typedef struct {
     if ((!_sample && state.isPaused) || fabs(ms - expected) > kClockSnapMs) [self stir];
 }
 
-- (void)sgtempOldReport:(SPTPlayerState *)state {   // SGTEMP: the report as it was
-    NSInteger ms = _sample ? [self positionMs]   // SGTEMP
-                           : (NSInteger)((state.isPaused ? state.positionAsOfTimestamp : state.position) * 1000) - SGKaraokeDelayMs();   // SGTEMP
-    if (ms != _reported) [self stir];   // SGTEMP
-}   // SGTEMP
 
 // Only a card whose cover changed restarts: one running in front, the landscape card among them, keeps its link.
 - (void)coverChanged {
@@ -801,10 +787,14 @@ static BOOL sweeps(SGKaraokeLine *run, BOOL sweepsEstimates) {
     for (NSUInteger i = 0; i < count; i++) {
         SGKaraokeLine *line = _lines[i];
         NSInteger end = SGKaraokeSungEnd(line);
+        // A source can end a line before its last word: the words move until the last of them is sung.
+        NSInteger wordsEnd = end;
+        for (SGKaraokeLine *run in @[line, line.pronunciation ?: line, line.backing ?: line, line.backing.pronunciation ?: line])
+            wordsEnd = MAX(wordsEnd, run.words.lastObject.end);
         BOOL swept = sweeps(line, _sweepsEstimates) || sweeps(line.pronunciation, _sweepsEstimates)
                   || sweeps(line.backing, _sweepsEstimates) || sweeps(line.backing.pronunciation, _sweepsEstimates);
         // A line lit whole floats up over its first 900 ms; a swept one's words rise and glow on past its end.
-        _spans[i] = (SGRKaraokeSpan){line.start, end, swept ? end + MAX(kSettleMs, (end - line.start) / 8)
+        _spans[i] = (SGRKaraokeSpan){line.start, end, swept ? wordsEnd + MAX(kSettleMs, (wordsEnd - line.start) / 8)
                                                             : MAX(line.start, line.backing.start) + kSettleMs};
         if (!_plain && line.start - sungTo >= SGKaraokeBreakMinMs) _breaks[_breakCount++] = (SGRKaraokeBreak){sungTo, line.start, (NSInteger)i};
         sungTo = MAX(sungTo, _spans[i].end);
@@ -1408,10 +1398,7 @@ static BOOL sweeps(SGKaraokeLine *run, BOOL sweepsEstimates) {
         _seekAt = 0;
     }
     BOOL running = raw != _reported;   // a paused player reports the same position every frame
-    if (running) {
-        _stillSince = 0;
-        if (kSGTempOldStir) [self stir];   // SGTEMP
-    }
+    if (running) _stillSince = 0;
     else if (!_stillSince) _stillSince = shown;
     double reported = raw + (running ? (shown - CACurrentMediaTime()) * 1000 : 0);
     double predicted = _clock + (running ? (shown - _clockTime) * 1000 : 0);
@@ -1419,7 +1406,6 @@ static BOOL sweeps(SGKaraokeLine *run, BOOL sweepsEstimates) {
     // Read by the poll a few times a second, a clock run on at 1x would fall behind a faster song between
     // readings, so the position is taken as it is; the link eases on from there once it is back.
     BOOL polled = !_link || _link.paused;
-    if (kSGTempOldStir) polled = NO;   // SGTEMP
     _clock = raw < 0 || polled || fabs(error) > kClockSnapMs ? reported : predicted + error * kClockPull;
     _reported = raw;
     _clockTime = shown;
@@ -1430,9 +1416,6 @@ static BOOL sweeps(SGKaraokeLine *run, BOOL sweepsEstimates) {
     // A page at rest draws nothing new, a paused one or one between changes of what is sung: once what was last
     // set moving has finished, and the song moves nothing as of the last frame (movesSoon:), a few frames a second
     // still watch the track, its lines and the clock, and whatever moves, or is about to, stirs it back.
-    _sgtLink = _link && !_link.paused;   // SGTEMP
-    if (_sgtLink) _sgtTicks++; else _sgtPolls++;   // SGTEMP
-    [self sgtempReport];   // SGTEMP
     if (_seekAt || _scroll.isTracking || _scroll.isDecelerating) [self stir];
     else if (_link && !_link.paused && [self frameTime] - _stirredAt > kCalmAfter
              && (!_tops || _plain || ![self playing:[self frameTime]] || ![self movesSoon:_clock])) [self calmDown];
@@ -1486,12 +1469,10 @@ static BOOL sweeps(SGKaraokeLine *run, BOOL sweepsEstimates) {
         return;
     }
 
-    // Read before anything stirs: a link stirred from the poll gives the time of its last frame before it paused.
     CFTimeInterval frame = [self frameTime];
     double now = [self clockMs];
     [self arrangeAt:now glide:_sample != nil];   // the preview coming round glides back to its first line
     for (NSUInteger i = 0; i < _sungCount; i++) [_shown[@(_sung[i])] showTime:now];
-    [self sgtempWordsAt:now];   // SGTEMP
     BOOL running = [self playing:frame];
     if (_dots.superview) [_dots showTime:now running:running at:frame];
     // From the poll: the link back before the change, not after it.
@@ -1505,7 +1486,6 @@ static BOOL sweeps(SGKaraokeLine *run, BOOL sweepsEstimates) {
 // Whether the playing song moves something on the page now or within kWakeLead: a sung line's words still
 // rising, sweeping or glowing, the dots that run at 1x while the song does not, or a change of what is sung.
 - (BOOL)movesSoon:(double)now {
-    if (kSGTempOldStir) return NO;   // SGTEMP
     double speed = _sample ? 1 : SGPlayerSpeed();
     if (_dots.superview && speed != 1) return YES;   // they are put back on the song as it drifts from them
     for (NSUInteger i = 0; i < _sungCount; i++) {
@@ -1518,49 +1498,6 @@ static BOOL sweeps(SGKaraokeLine *run, BOOL sweepsEstimates) {
     NSUInteger count = [self sungAt:ahead into:sung focus:&focus openBreak:&openBreak];
     return focus != _focus || openBreak != _openBreak || count != _sungCount || memcmp(sung, _sung, count * sizeof(NSInteger));
 }
-
-// SGTEMP: once in 10 s, what the page did in them.
-- (void)sgtempReport {   // SGTEMP
-    CFTimeInterval at = CACurrentMediaTime();   // SGTEMP
-    if (!_sgtSince) _sgtSince = at;   // SGTEMP
-    if (at - _sgtSince < 10) return;   // SGTEMP
-    NSLog(@"[spotifyglass] SGTEMP karaoke %p%@ old=%d %.1fs: ticks %lu polls %lu stirs %lu wakes %lu calms %lu; lit lines %lu (latest +%.0f ms) words %lu (latest +%.0f ms), lit by the poll %lu, speed %.2f",   // SGTEMP
-          self, _sample ? @" preview" : @"", kSGTempOldStir, at - _sgtSince, (unsigned long)_sgtTicks, (unsigned long)_sgtPolls, (unsigned long)_sgtStirs,   // SGTEMP
-          (unsigned long)_sgtWakes, (unsigned long)_sgtCalms, (unsigned long)_sgtLines, _sgtLateLine, (unsigned long)_sgtWords, _sgtLateWord,   // SGTEMP
-          (unsigned long)_sgtPollLit, SGPlayerSpeed());   // SGTEMP
-    _sgtTicks = _sgtPolls = _sgtStirs = _sgtWakes = _sgtCalms = _sgtLines = _sgtWords = _sgtPollLit = 0;   // SGTEMP
-    _sgtLateLine = _sgtLateWord = 0;   // SGTEMP
-    _sgtSince = at;   // SGTEMP
-}   // SGTEMP
-
-// SGTEMP: a line or word lit by this tick, `late` ms of the clock after its start; the raw position is the player's   // SGTEMP
-// own, before the clock's easing. Lit by the poll is a late wake, counted; lit by the link past kClockSnapMs is a seek.   // SGTEMP
-- (void)sgtempLit:(NSInteger)line word:(NSInteger)word late:(double)late {   // SGTEMP
-    double raw = [self positionMs] - (word < 0 ? _spans[line].start : _lines[(NSUInteger)line].words[(NSUInteger)word].start);   // SGTEMP
-    NSLog(@"[spotifyglass] SGTEMP karaoke %p%@ lit %@ %ld.%ld +%.0f ms (raw +%.0f ms) by the %@",   // SGTEMP
-          self, _sample ? @" preview" : @"", word < 0 ? @"line" : @"word", (long)line, (long)word, late, raw, _sgtLink ? @"link" : @"poll");   // SGTEMP
-    if (word < 0) _sgtLines++; else _sgtWords++;   // SGTEMP
-    if (!_sgtLink) { _sgtPollLit++; return; }   // SGTEMP
-    if (late > kClockSnapMs) return;   // SGTEMP
-    if (word < 0) _sgtLateLine = MAX(_sgtLateLine, late); else _sgtLateWord = MAX(_sgtLateWord, late);   // SGTEMP
-}   // SGTEMP
-
-static char kSGTempNextWord;   // SGTEMP: on a line, the first of its words not yet logged as lit
-
-// SGTEMP: each word of a word-timed sung line, the first tick its start is reached.
-- (void)sgtempWordsAt:(double)now {   // SGTEMP
-    for (NSUInteger i = 0; i < _sungCount; i++) {   // SGTEMP
-        SGKaraokeLine *line = _lines[(NSUInteger)_sung[i]];   // SGTEMP
-        if (line.timing != SGKaraokeTimingWords) continue;   // SGTEMP
-        NSUInteger next = [objc_getAssociatedObject(line, &kSGTempNextWord) unsignedIntegerValue];   // SGTEMP
-        NSUInteger from = next;   // SGTEMP
-        while (next < line.words.count && line.words[next].start <= now) {   // SGTEMP
-            [self sgtempLit:_sung[i] word:(NSInteger)next late:now - line.words[next].start];   // SGTEMP
-            next++;   // SGTEMP
-        }   // SGTEMP
-        if (next != from) objc_setAssociatedObject(line, &kSGTempNextWord, @(next), OBJC_ASSOCIATION_RETAIN_NONATOMIC);   // SGTEMP
-    }   // SGTEMP
-}   // SGTEMP
 
 // What is sung at `now` lit and the stack arranged around it; a jump of more than a couple of lines is
 // placed at once, unless it is a tapped line gliding over.
@@ -1598,11 +1535,6 @@ static char kSGTempNextWord;   // SGTEMP: on a line, the first of its words not 
         for (NSUInteger j = 0; j < count; j++) {
             if (![self isSung:sung[j]]) [self viewForLine:sung[j]].active = YES;
         }
-        for (NSUInteger j = 0; j < count; j++) {   // SGTEMP
-            if ([self isSung:sung[j]]) continue;   // SGTEMP
-            objc_setAssociatedObject(_lines[(NSUInteger)sung[j]], &kSGTempNextWord, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);   // SGTEMP
-            [self sgtempLit:sung[j] word:-1 late:now - _spans[sung[j]].start];   // SGTEMP
-        }   // SGTEMP
         BOOL jump = labs(focus - _focus) > 2;   // a seek, not the song moving on
         memcpy(_sung, sung, count * sizeof(NSInteger));
         _sungCount = count;
