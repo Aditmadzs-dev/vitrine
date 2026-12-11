@@ -65,10 +65,11 @@ by instruction patterns and by how functions and data layouts relate. One of tho
 callback Spotify runs when an offline key request succeeds, where Pixie reads the key. Spotify's
 compiler lays that callback out differently from build to build, so discovery follows the values
 through its registers instead of matching fixed bytes: it accepts any scratch registers and load
-order, and one short helper function, but an instruction it does not know fails discovery. The code
-around that call is matched by instruction patterns. A discovered profile also records the
-callback's entry, call and helper bytes, and Pixie compares them at runtime before it reads a key;
-the checked-in 9.1.90 profile has no entry or helper record. Discovery also picks unused bytes within
+order, and a callback that hands part of its work to one short helper function, but an instruction
+it does not know fails discovery. The rest of the callback is matched by instruction patterns. A
+discovered profile records the bytes of the callback's entry, of the part that was followed and of
+the helper, and Pixie compares them at runtime before it reads a key. The checked-in 9.1.90
+profile records only the followed part, so Pixie compares only that on 9.1.90. Discovery also picks unused bytes within
 branch range for Pixie's added code, and records the build number. If any match is
 missing or ambiguous, the build stops with an error and writes no IPA. The binary patch scripts
 (`tools/patch_*.py`) check the expected instructions and UUID before they write, and the builder,
@@ -256,11 +257,11 @@ the lyrics page should show gray. Status: patched and built on Spotify 9.2.4 on 
 
    The first runs some of the test programs in `tests/`; leave out `--fixture` to run all of them.
    Many write to the system temporary folder, so a sandbox that blocks it makes them fail. The
-   second and third test the callback check and the catalog comparison on made-up code, without a
+   second and third commands test the callback discovery and the catalog comparison on made-up code, without a
    Spotify executable. The last takes the unmodified `Spotify` executables of 9.2.2, 9.2.4 and
-   9.2.6, in that order, from decrypted IPAs; the third can be left out. It checks discovery, the
+   9.2.6, in that order, from decrypted IPAs; the 9.2.6 one can be left out. It checks discovery, the
    patches and the generated headers, but does not run the app. Add a test in `tests/` for any new
-   pattern or layout, and add the new build to this test.
+   pattern or layout, and add the new build to the versions `tests/discovered_targets.py` takes.
 4. Build, sign and install the IPA. On the phone, check that Pixie reports the right version and
    build, that the account attributes are rewritten (the `[spotifyglass]` lines of `make log`), and
    that a track download is reported as downloaded. Then try Spotify's own download controls, Pixie's
