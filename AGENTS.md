@@ -113,8 +113,20 @@ Rules:
   are read. `SGAutoEqOutputChanged` in `Shared/AudioEffects/AutoEq.m` stores the audio output's id only when the
   output changed.
 - A repeating `NSTimer` gets a `tolerance` (0.1 s on a 1 s timer), so the system can fire it together with other
-  timers. A timer that only refreshes what is on screen returns at once while Spotify is in the background, as
+  timers. A repeating GCD timer gets the same 10% as the leeway of `dispatch_source_set_timer`. A timer that only refreshes what is on screen returns at once while Spotify is in the background, as
   `tick` in `Settings/SGModPage.m` does.
+- A walk over every view of a sheet or list tests classes with the cached helpers in `Core/SGViewTree.h`
+  (`SGClassIs`, `SGClassEndsWith`, `SGClassNamed`), not `NSStringFromClass`, which builds a new string for each view
+  on each pass: `glassPills` in `Redesigned/NowPlaying/QueueGlass.x`.
+- A file that fills an in-memory cache is read from disk once per launch, not on every layout that finds the cache
+  still empty: `SGRDJDraw` in `Redesigned/Home/DJArtwork.x`.
+- Work the user does not wait for runs at `QOS_CLASS_UTILITY` or lower. Keep `USER_INITIATED` and above for work
+  whose result is on screen soon (the player's Photo background, the karaoke layout) and for audio and haptics
+  that must land on the beat.
+- Each layer mask, layer shadow without a `shadowPath`, and blur view costs an offscreen render pass on every
+  frame in which it is on screen. A new rectangle or rounded-rect clip uses `masksToBounds` with `cornerRadius`, and
+  a new shadow on a shape the code knows gets a `shadowPath` that is set again when the bounds change. The gradient
+  masks the redesign uses for fades have no cheaper form, so keep them.
 - Work done only for a log line happens when what the line reports can have changed, not on every layout pass. The
   pinned ⋯ button in `Redesigned/ContextMenu/ContextMenu.x` hit-tests the window for its log line only when the
   button is added or its frame changes.
