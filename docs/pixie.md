@@ -254,7 +254,7 @@ the lyrics page should show gray. Status: patched and built on Spotify 9.2.4 on 
    Many write to the system temporary folder, so a sandbox that blocks it makes them fail. The
    last takes unmodified `Spotify` executables from decrypted IPAs. It checks
    discovery, the patches and the generated headers, but does not run the app. The 9.2.6 argument is
-   optional; its offline lyrics patch is checked only if a match exists. Add a test in
+   optional. Add a test in
    `tests/` for any new pattern or layout.
 4. Build, sign and install the IPA. On the phone, check that Pixie reports the right version and
    build, that the account attributes are rewritten (the `[spotifyglass]` lines of `make log`), and

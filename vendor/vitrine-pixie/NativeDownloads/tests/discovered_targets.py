@@ -42,15 +42,13 @@ for patch in (imports, restrictions, lambda x: key(x, runtime_selectable=False),
     data, _ = patch(data)
 # Offline lyrics: one match, two instructions changed, and a second run refuses the patched executable.
 patched, report = lyrics(data)
-if sys.argv[2] != '9.2.6':
-    assert report['applied'], report
-if report['applied']:
-    assert sum(patched[i:i + 4] != data[i:i + 4] for i in range(0, len(data), 4)) == 2
-    try:
-        lyrics(patched)
-        raise AssertionError('offline lyrics patch applied twice')
-    except ValueError:
-        pass
+assert report['applied'], report
+assert sum(patched[i:i + 4] != data[i:i + 4] for i in range(0, len(data), 4)) == 2
+try:
+    lyrics(patched)
+    raise AssertionError('offline lyrics patch applied twice')
+except ValueError:
+    pass
 for header in (guard_header, key_header, trace_header, export_header, unseal_header,
                target_header, cache_map_header, cache_storage_header, export_layout_header):
     assert header()
