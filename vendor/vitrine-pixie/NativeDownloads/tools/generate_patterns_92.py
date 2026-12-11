@@ -1,7 +1,7 @@
 """Generate diagnostic-only patterns from a known Spotify 9.2 reference executable."""
 import json
+import argparse
 import struct
-import sys
 from pathlib import Path
 
 from discover_target import discover
@@ -16,21 +16,38 @@ REFERENCES = {
 }
 
 
-def generate(data):
+def generate(data, profile=None):
     _, _, segments, uuid = layout(data)
-    if uuid.hex() not in REFERENCES:
-        raise ValueError('Reference executable UUID is not a known Spotify 9.2 build')
-    version, build = REFERENCES[uuid.hex()]
-    profile = discover(data, version, build)
+    if profile is None:
+        if uuid.hex() not in REFERENCES:
+            raise ValueError('Unknown reference UUID; supply a reviewed profile and output path')
+        version, build = REFERENCES[uuid.hex()]
+        profile = discover(data, version, build)
+    else:
+        if profile.get('uuid', '').lower() != uuid.hex():
+            raise ValueError('Profile UUID does not match executable')
+        version, build = profile.get('spotify_version'), str(profile.get('spotify_build', ''))
+        if not version or not build:
+            raise ValueError('Profile must contain a version and build number')
     _, vm, _, offset, size, protection = next(s for s in segments if s[0] == b'__TEXT')
     if not protection & 4:
         raise ValueError('Reference text is not executable')
+    points = [point for point in profile['trace_points'] if point['name'] in ('Success', 'Failure')]
+    points += profile['export_patch']['points']
+    for point in points:
+        address = int(point.get('address', point.get('entry', '0')), 16)
+        original = bytes.fromhex(point['original'])
+        start = offset + address - vm
+        if not original or address < vm or address + len(original) > vm + size or data[start:start + len(original)] != original:
+            raise ValueError(f"{point['name']} original instructions do not match the executable")
     sites = {f'trace_{point["name"]}': int(point['address'], 16)
              for point in profile['trace_points'] if point['name'] in ('Success', 'Failure')}
     sites.update({f'export_{point["name"]}': int(point['entry'], 16)
                   for point in profile['export_patch']['points']
                   if point['name'] in ('CacheKey', 'StreamKey', 'CacheCipher', 'CacheCipherApple',
                                        'MediaKeyPath', 'MediaKeyBlob', 'MediaRecord', 'UnsealedMediaKey')})
+    if len(sites) != 10 or len(points) != 11 or len({p['name'] for p in points}) != 11:
+        raise ValueError('Profile must contain the expected unique trace and export points')
     signatures = []
     for name, address in sites.items():
         start = address - 32
@@ -62,7 +79,15 @@ def generate(data):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2:
-        raise SystemExit('usage: generate_patterns_92.py <unmodified Spotify executable>')
-    catalog = generate(Path(sys.argv[1]).read_bytes())
-    (ROOT / f"targets/patterns-{catalog['reference_version']}.json").write_text(json.dumps(catalog, indent=2) + '\n')
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('executable', type=Path, help='unmodified Spotify executable')
+    parser.add_argument('--profile', type=Path, help='reviewed profile for an executable not in the known references')
+    parser.add_argument('--output', type=Path, help='destination for the diagnostic catalog')
+    args = parser.parse_args()
+    if args.profile and not args.output:
+        parser.error('--profile requires --output')
+    profile = json.loads(args.profile.read_text()) if args.profile else None
+    catalog = generate(args.executable.read_bytes(), profile)
+    output = args.output or ROOT / f"targets/patterns-{catalog['reference_version']}.json"
+    output.write_text(json.dumps(catalog, indent=2) + '\n')
+    print(f"Wrote diagnostic-only catalog: {output}; matching instructions do not verify a profile.")

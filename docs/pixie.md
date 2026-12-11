@@ -80,6 +80,28 @@ working profile. Regenerate them from the unmodified executable with
 `python3 tools/generate_patterns_92.py /path/to/Spotify`; it checks the UUID, discovery and pattern
 uniqueness before writing the catalog.
 
+For a new executable, compare it with a reference catalog before choosing a site (run from
+`NativeDownloads/`):
+
+```sh
+python3 tools/compare_patterns.py targets/patterns-9.2.6.json /path/to/new/Spotify --output /tmp/pixie-pattern-diff.json
+```
+
+The JSON report lists exact matches and up to five similar windows per pattern, with the instruction
+bytes and masks that differ. It uses the reference mask, so relocation-only changes can be omitted;
+insertions can shift the window, and candidates without an unchanged anchor are not found. Scores and
+addresses are leads for disassembly, not proof of function identity or an approval to patch.
+
+Once the new build's profile has been independently reviewed, a diagnostic catalog can be made from it:
+
+```sh
+python3 tools/generate_patterns_92.py /path/to/new/Spotify --profile /path/to/reviewed-profile.json --output /tmp/patterns-new.json
+```
+
+The generator checks the executable UUID, the profile's original patch instructions and uniqueness of
+each emitted pattern. These checks do not establish that the supplied profile is correct. Review the
+result before adding it to `targets/`; these catalogs remain diagnostic-only.
+
 Each profile lists the Pixie source files to compile in `companion_sources`. Discovered profiles copy
 that list from `targets/spotify-9.1.90.json`. A new source file goes in the list of every profile in
 `targets/`, or the builder rejects it.
@@ -224,12 +246,13 @@ the lyrics page should show gray. Status: patched and built on Spotify 9.2.4 on 
    ```sh
    python3 vendor/vitrine-pixie/NativeDownloads/tools/test.py --fixture offline_config --fixture track_download --fixture download_compatibility --fixture native_setup_status
    python3 vendor/vitrine-pixie/NativeDownloads/tests/offline_success_layout.py
+   python3 vendor/vitrine-pixie/NativeDownloads/tests/compare_patterns.py
    python3 vendor/vitrine-pixie/NativeDownloads/tests/discovered_targets.py /path/to/9.2.2/Spotify /path/to/9.2.4/Spotify /path/to/9.2.6/Spotify
    ```
 
    The first runs some of the test programs in `tests/`; leave out `--fixture` to run all of them.
    Many write to the system temporary folder, so a sandbox that blocks it makes them fail. The
-   second takes one or more unmodified `Spotify` executables from decrypted IPAs. It checks
+   last takes unmodified `Spotify` executables from decrypted IPAs. It checks
    discovery, the patches and the generated headers, but does not run the app. The 9.2.6 argument is
    optional; its offline lyrics patch is checked only if a match exists. Add a test in
    `tests/` for any new pattern or layout.
