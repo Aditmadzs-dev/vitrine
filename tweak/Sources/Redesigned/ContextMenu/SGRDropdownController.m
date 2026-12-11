@@ -839,8 +839,9 @@ static CGFloat contentHeight(UIMenu *menu, BOOL withHeader) {
         [CATransaction setDisableActions:YES];
 
         CGFloat outline = 1-morphSmooth(lens/0.55);
-        self.layer.borderWidth = 1.0;
-        self.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.22*outline].CGColor;
+        if (self.layer.borderWidth != 1.0) self.layer.borderWidth = 1.0;
+        UIColor *border = [UIColor colorWithWhite:1 alpha:0.22*outline];
+        if (!CGColorEqualToColor(self.layer.borderColor, border.CGColor)) self.layer.borderColor = border.CGColor;
 
         if (lens > 0.01) {
             if (!self.morphEdgeFilm) {
