@@ -63,6 +63,9 @@ void SAPExportObserveOfflineSuccess(const uint64_t *r,uintptr_t image) {
 #if SAP_EXPORT_LAYOUT_HAS_HELPER
     if(!readMemory(image+SAPExportLayoutHelperOffset,body,sizeof(SAPExportLayoutHelperCode))||memcmp(body,SAPExportLayoutHelperCode,sizeof(SAPExportLayoutHelperCode)))return;
 #endif
+#if SAP_EXPORT_LAYOUT_HAS_ENTRY
+    if(!readMemory(image+SAPExportLayoutEntryOffset,body,sizeof(SAPExportLayoutEntryCode))||memcmp(body,SAPExportLayoutEntryCode,sizeof(SAPExportLayoutEntryCode)))return;
+#endif
 #else
     (void)image;
 #endif

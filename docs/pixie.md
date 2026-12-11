@@ -60,14 +60,25 @@ profile: the addresses and data layouts for one Spotify build, which is identifi
 its `CFBundleVersion` and the UUID of its executable. Before compiling, the pipeline runs
 `tools/select_target.py`. That script takes a checked-in profile from `targets/` when one matches the
 IPA. Otherwise it runs `tools/discover_target.py`, which finds the addresses in the input executable
-by instruction patterns and by how functions and data layouts relate. The offline success callback
-accepts both a direct field access and the outlined helper found in 9.2.6; the call and helper bytes
-are checked at runtime. Discovery also picks unused
+by instruction patterns and by how functions and data layouts relate. For the offline success callback,
+a bounded ARM64 data-flow check verifies the receiver, descriptor field, arguments and indirect call,
+including through one straight-line helper. It permits different scratch registers and independent
+load orderings; unknown instructions and ambiguous layouts fail discovery. The surrounding callback
+still uses guarded instruction patterns. Discovered profiles check the entry, call and helper bytes at
+runtime; the older checked-in exact profile does not have the additional entry guard.
+Discovery also picks unused
 bytes within branch range for Pixie's added code, and records the build number. If any match is
 missing or ambiguous, the build stops with an error and writes no IPA. The binary patch scripts
 (`tools/patch_*.py`) check the expected instructions and UUID before they write, and the builder,
 `tools/build_vitrine_9190.py`, checks the version and build number again. The headers generated from the profile are written to a
 temporary directory; do not edit their offsets by hand.
+
+`targets/patterns-9.2.{2,4,6}.json` hold additional diagnostic-only patterns for the known builds.
+When discovery fails, `select_target.py` reports their matches and similar windows alongside the
+9.1.90 reference. They help locate changed code; they do not select patch sites or establish a
+working profile. Regenerate them from the unmodified executable with
+`python3 tools/generate_patterns_92.py /path/to/Spotify`; it checks the UUID, discovery and pattern
+uniqueness before writing the catalog.
 
 Each profile lists the Pixie source files to compile in `companion_sources`. Discovered profiles copy
 that list from `targets/spotify-9.1.90.json`. A new source file goes in the list of every profile in

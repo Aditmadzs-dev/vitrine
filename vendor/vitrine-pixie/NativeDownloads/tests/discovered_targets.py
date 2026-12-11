@@ -13,6 +13,7 @@ import tempfile
 TOOLS = Path(__file__).resolve().parents[1] / 'tools'
 sys.path.insert(0, str(TOOLS))
 from discover_target import discover
+from target_patterns import scan_context, scan_similar
 
 
 CHECK = r'''
@@ -30,6 +31,8 @@ from pixie_target import target_header, cache_map_header, cache_storage_header, 
 data = Path(sys.argv[1]).read_bytes()
 assert '#define SAP_SPOTIFY_BUILD "test"' in target_header()
 layout_header = export_layout_header()
+assert '#define SAP_EXPORT_LAYOUT_HAS_ENTRY 1' in layout_header
+assert 'SAPExportLayoutEntryCode[]' in layout_header
 if sys.argv[2] == '9.2.6':
     assert '#define SAP_EXPORT_LAYOUT_HAS_HELPER 1' in layout_header
     assert 'SAPExportLayoutHelperCode[]' in layout_header
@@ -60,6 +63,23 @@ def main():
     with tempfile.TemporaryDirectory(prefix='pixie-discovery-test-') as temporary:
         for version, path in zip(('9.2.2', '9.2.4', '9.2.6'), sys.argv[1:]):
             profile = discover(Path(path).read_bytes(), version, 'test')
+            catalog = json.loads((TOOLS.parent / f'targets/patterns-{version}.json').read_text())
+            assert catalog['diagnostic_only'] and catalog['reference_uuid'] == profile['uuid']
+            expected = {f'trace_{point["name"]}': int(point['address'], 16)
+                        for point in profile['trace_points']}
+            expected.update({f'export_{point["name"]}': int(point['entry'], 16)
+                             for point in profile['export_patch']['points']})
+            hits = scan_context(Path(path).read_bytes(), catalog)
+            for signature in catalog['signatures']:
+                name = signature['name']
+                assert hits[name] == [expected[name]] == [int(signature['reference'], 16)], name
+            if version == '9.2.6':
+                previous = json.loads((TOOLS.parent / 'targets/patterns-9.2.4.json').read_text())
+                names = {'trace_Success', 'export_CacheKey', 'export_StreamKey', 'export_CacheCipher',
+                         'export_CacheCipherApple', 'export_MediaKeyPath', 'export_UnsealedMediaKey'}
+                similar = scan_similar(Path(path).read_bytes(), previous, names)
+                for name in names:
+                    assert expected[name] in {address for _, address in similar[name]}, name
             target = Path(temporary) / (version + '.json')
             target.write_text(json.dumps(profile))
             environment = dict(os.environ, PIXIE_TARGET_PROFILE=str(target), PYTHONPATH=str(TOOLS))
