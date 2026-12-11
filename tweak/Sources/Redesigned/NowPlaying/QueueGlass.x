@@ -256,15 +256,15 @@ static void editControlDidShow(UIView *control, BOOL was, BOOL hidden) {
 }
 %end
 
-static void barHidden(UIView *bar, BOOL hidden) {
-    if (!hidden && sgr_sheetChromeRoot && SGIsInside(bar, sgr_sheetChromeRoot)) SGRGlassBarAppear(bar);
+static void barShown(UIView *bar) {
+    if (sgr_sheetChromeRoot && SGIsInside(bar, sgr_sheetChromeRoot)) SGRGlassBarAppear(bar);
 }
 
 %hook _TtC14Queue_ViewImpl19EditModeToolbarView
 - (void)setHidden:(BOOL)hidden {
     BOOL was = ((UIView *)self).hidden;
     %orig;
-    if (was && !hidden) barHidden((UIView *)self, hidden);
+    if (was && !hidden) barShown((UIView *)self);
 }
 %end
 
@@ -272,7 +272,7 @@ static void barHidden(UIView *bar, BOOL hidden) {
 - (void)setHidden:(BOOL)hidden {
     BOOL was = ((UIView *)self).hidden;
     %orig;
-    if (was && !hidden) barHidden((UIView *)self, hidden);
+    if (was && !hidden) barShown((UIView *)self);
 }
 %end
 

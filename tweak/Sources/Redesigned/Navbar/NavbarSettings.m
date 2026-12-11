@@ -1112,10 +1112,6 @@ UIViewController *SGRNavbarSettingsPage(void) {
     return [SGRNavbarPage new];
 }
 
-UIViewController *SGRNavbarEditorPage(void) {
-    return [SGRNavbarPage new];
-}
-
 NSArray<NSString *> *SGRNavbarSearchTerms(void) {
     NSMutableArray<NSString *> *terms = [NSMutableArray arrayWithArray:@[
         @"Custom tab bar", @"Icons and names", @"Icons only", @"Add a tab", @"Split tabs", @"Use Spotify's tabs"
