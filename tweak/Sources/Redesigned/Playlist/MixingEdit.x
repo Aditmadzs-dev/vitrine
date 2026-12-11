@@ -125,6 +125,7 @@ static void dressBordered(UIView *button) {
     if (button.bounds.size.width < 1 || button.bounds.size.height < 1) return;
     clearFill(button);
     SGRGlassFlatBox(button, &kBorderGlassKey, NO);
+    // Spotify paints it again as it is pressed or let go: it stays clear.
     SGRHoldClear(button);
 }
 
@@ -193,6 +194,7 @@ static BOOL inMixBar(UIView *view) {
 // accent over the glass for a button drawn with a black label.
 static void glassPrimary(UIView *button, BOOL accent) {
     SGRGlassEncoreButton(button, &kBarGlassKey, accent);
+    // Spotify paints it again as it is pressed or let go: it stays clear.
     SGRHoldClear(button);
 }
 

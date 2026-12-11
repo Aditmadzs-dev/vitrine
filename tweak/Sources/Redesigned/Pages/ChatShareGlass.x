@@ -214,6 +214,7 @@ static void shareGlass(UIViewController *c) {
     glassAction(SGRFindByIdentifier(root, @"CreateGroup.Row", &kShareRow), &kShareRow);
     glassAction(SGRFindByIdentifier(root, @"InviteLink.Row", &kShareInvite), &kShareInvite);
     glassNamedActions(root);
+    // Only the icon discs are glass here; avoid 402pt selected-looking rows.
     UIView *create = SGRFindByIdentifier(root, @"CreateGroup.Row", &kShareRow);
     removeWideGlassFromShareRow(create);
     SGForEachView(root, ^(UIView *v) {

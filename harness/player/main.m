@@ -1410,6 +1410,7 @@ static CGFloat hillHeight(UIView *view, NSString *ivar) {
     });
 }
 
+// Up must be taken back to the top, down (the dismissal's pull) left where it went.
 - (void)runScrollChecks {
     after(2, ^{
         UIScrollView *list = self->_list;
