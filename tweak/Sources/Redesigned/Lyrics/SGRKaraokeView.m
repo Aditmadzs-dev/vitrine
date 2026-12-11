@@ -744,7 +744,6 @@ static NSArray<NSString *> *textsOf(NSArray<SGKaraokeLine *> *lines) {
     return texts;
 }
 
-// Whether a line with words is still without a translation.
 static BOOL anyUntranslated(NSArray<SGKaraokeLine *> *lines) {
     for (SGKaraokeLine *line in lines) if (!line.translation.length && hasWords(line)) return YES;
     return NO;
@@ -1474,7 +1473,6 @@ static BOOL anyUntranslated(NSArray<SGKaraokeLine *> *lines) {
         _cuedCount = cuedCount;
     }
     if (recued || focus != _focus || openBreak != _openBreak || count != _sungCount || memcmp(sung, _sung, count * sizeof(NSInteger))) {
-        // Lines sung out go back to dim, lines coming in light up, the ones sung throughout carry on.
         for (NSUInteger i = 0; i < _sungCount; i++) {
             BOOL still = NO;
             for (NSUInteger j = 0; j < count; j++) still = still || sung[j] == _sung[i];

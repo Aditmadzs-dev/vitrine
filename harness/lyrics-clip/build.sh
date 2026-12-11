@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the lyrics clip harness for the Mac: SGLyricsClip.m as the tweak compiles it, and main.m. motion.m
+# motion.m
 # times the words over moving artwork against SGMotionClip.m's cut, which needs Protobuf.m to link.
 set -e
 cd "$(dirname "$0")"

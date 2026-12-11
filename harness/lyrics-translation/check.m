@@ -1,7 +1,7 @@
 // Checks the parts of lyrics translation that need no network: Musixmatch's community translations
 // matched onto a song's lines as copies, each AI provider's request and reply (read into lines or a reason),
-// and saved translation files with and without their source. Built against
-// this checkout's Musixmatch.m, LyricsTranslation.m, SavedTranslations.m and KaraokeTiming.m. Exits non-zero on the first
+// and saved translation files with and without their source.
+// Exits non-zero on the first
 // wrong answer.
 #import <UIKit/UIKit.h>
 #import "Shared/Lyrics/Lyrics.h"
