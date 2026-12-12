@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.0.0-beta.23](https://github.com/My-Name-Is-Jeff/vitrine/compare/v1.0.0-beta.22...v1.0.0-beta.23) (2026-12-12)
+
+
+### Features
+
+* **legacy:** offer Legacy Glass in the welcome tour ([#351](https://github.com/My-Name-Is-Jeff/vitrine/issues/351)) ([696632c](https://github.com/My-Name-Is-Jeff/vitrine/commit/696632c45eb27caec49123c6d9a054e4766231da))
+* **navbar:** Compact tab bar and auto-split Search circle ([#271](https://github.com/My-Name-Is-Jeff/vitrine/issues/271)) ([54a5cb1](https://github.com/My-Name-Is-Jeff/vitrine/commit/54a5cb129b0f0106f1e60edf53d68642c8a1119f))
+* remember recently visited Mod Settings results ([#388](https://github.com/My-Name-Is-Jeff/vitrine/issues/388)) ([42876bd](https://github.com/My-Name-Is-Jeff/vitrine/commit/42876bd29af7a2169b4e4f8dfe67d4ea2c8f2cc5))
+
+
+### Fixes
+
+* **legacy:** pin Mod Settings Back to the window safe area ([#367](https://github.com/My-Name-Is-Jeff/vitrine/issues/367)) ([d5f888c](https://github.com/My-Name-Is-Jeff/vitrine/commit/d5f888c648b3f9937917c33d95c71c40d0fcdb6c))
+* **legacy:** refresh the open Lyrics Source menu as tracks change ([#353](https://github.com/My-Name-Is-Jeff/vitrine/issues/353)) ([0d64c61](https://github.com/My-Name-Is-Jeff/vitrine/commit/0d64c613ed9104a2c900ffb978f3f6135f440bd6))
+* morph Queue glass between Edit and Close in both directions ([#347](https://github.com/My-Name-Is-Jeff/vitrine/issues/347)) ([2e49f10](https://github.com/My-Name-Is-Jeff/vitrine/commit/2e49f10b2e45f73f685db3a8f8ba71e5154ecf56))
+* sleep timer End of album stops on the album's last track, and ⌘←/⌘→ go to text fields ([#386](https://github.com/My-Name-Is-Jeff/vitrine/issues/386)) ([7f76dad](https://github.com/My-Name-Is-Jeff/vitrine/commit/7f76dad93979afdd36aa088a2d651986c66d2a24))
+
+
+### Performance
+
+* bound the per-track caches and drop the loaded play log in the background ([#387](https://github.com/My-Name-Is-Jeff/vitrine/issues/387)) ([cceb353](https://github.com/My-Name-Is-Jeff/vitrine/commit/cceb3530a195e9669c9d20c98708ffc114facc85))
+
 ## [1.0.0-beta.22](https://github.com/My-Name-Is-Jeff/vitrine/compare/v1.0.0-beta.21...v1.0.0-beta.22) (2026-12-11)
 
 
